@@ -9,7 +9,7 @@ on:
 jobs:
   build:
     name: Build Module
-    runs-on: self-hosted
+    runs-on: [self-hosted, default]
     env:
       NEXUS_INTERNAL_URL: ${{ secrets.NEXUS_INTERNAL_URL }}
     container:
