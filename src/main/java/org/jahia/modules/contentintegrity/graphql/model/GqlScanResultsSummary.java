@@ -35,6 +35,12 @@ public class GqlScanResultsSummary {
     }
 
     @GraphQLField
+    @GraphQLDescription("The path of the node the scan started from, null for results stored by a version older than 4.1.0")
+    public String getScannedPath() {
+        return summary.getScannedPath();
+    }
+
+    @GraphQLField
     @GraphQLDescription("running, finished, interrupted when the scan was stopped before its end (its errors are then those found until then), " +
             "or failed")
     public String getStatus() {

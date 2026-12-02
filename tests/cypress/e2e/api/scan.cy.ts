@@ -33,10 +33,11 @@ describe('Scan API', () => {
         scan(LOCKS, ['LockSanityCheck']).then(results => {
             expect(results.resultsId).to.match(/^default_/);
             graphql('{ integrity: contentIntegrity { scanResults } }').then(data => expect(data.integrity.scanResults).to.include(results.resultsId));
-            // The summaries carry the date of the scan, its workspace, its status and its number of errors
-            graphql('{ integrity: contentIntegrity { summaries: scanResultsSummaries { id startDate workspace status errorCount importErrorCount } } }').then(data => {
+            // The summaries carry the date of the scan, its workspace, its path, its status and its number of errors
+            graphql('{ integrity: contentIntegrity { summaries: scanResultsSummaries { id startDate workspace scannedPath status errorCount importErrorCount } } }').then(data => {
                 const summary = data.integrity.summaries.find((s: { id: string }) => s.id === results.resultsId);
                 expect(summary.workspace).to.equal('default');
+                expect(summary.scannedPath).to.equal(LOCKS);
                 expect(summary.status).to.equal('finished');
                 expect(summary.errorCount).to.equal(results.errors.length);
                 // No lock error blocks an XML import

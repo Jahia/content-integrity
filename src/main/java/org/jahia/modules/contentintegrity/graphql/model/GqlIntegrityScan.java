@@ -124,6 +124,7 @@ public class GqlIntegrityScan {
         final long testDate = executionStart.get(id).toEpochMilli();
         // The report of the scan is stored from its start, then updated with its log until its end
         final ScanReportLogger reportLogger = new ScanReportLogger(console, new ContentIntegrityResults(testDate, 0L, scannedWorkspace, new ArrayList<>(), new ArrayList<>())
+                .setScannedPath(Optional.ofNullable(path).orElse(Constants.ROOT_NODE_PATH))
                 .setStatus(ContentIntegrityResults.Status.RUNNING));
         reportLogger.flush();
         scanResults.put(id, reportLogger.getReport().getID());

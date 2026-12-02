@@ -67,6 +67,7 @@ public final class ResultsStore {
     private static final String PROP_SERVER_ID = "integrity:serverId";
     private static final String PROP_EXECUTION_DATE = "integrity:executionDate";
     private static final String PROP_WORKSPACE = "integrity:scannedWorkspace";
+    private static final String PROP_SCANNED_PATH = "integrity:scannedPath";
     private static final String PROP_ERRORS_COUNT = "integrity:errorsCount";
     private static final String PROP_IMPORT_ERRORS_COUNT = "integrity:importErrorsCount";
     private static final String PROP_EXECUTION_LOG = "integrity:executionLog";
@@ -124,6 +125,7 @@ public final class ResultsStore {
                 reportNode.setProperty(PROP_RESULTS_ID, results.getID());
                 reportNode.setProperty(PROP_STATUS, results.getStatus().getValue());
                 reportNode.setProperty(PROP_WORKSPACE, results.getWorkspace());
+                if (results.getScannedPath() != null) reportNode.setProperty(PROP_SCANNED_PATH, results.getScannedPath());
                 reportNode.setProperty(PROP_EXECUTION_DATE, toCalendar(results.getTestDate()));
                 reportNode.setProperty(PROP_SERVER_ID, getServerId());
                 reportNode.setProperty(PROP_EXECUTION_LOG, StringUtils.join(limitLog(executionLog), "\n"));
@@ -190,7 +192,8 @@ public final class ResultsStore {
                             node.getPropertyAsString(PROP_WORKSPACE),
                             status,
                             node.hasProperty(PROP_ERRORS_COUNT) ? node.getProperty(PROP_ERRORS_COUNT).getLong() : 0L,
-                            node.hasProperty(PROP_IMPORT_ERRORS_COUNT) ? node.getProperty(PROP_IMPORT_ERRORS_COUNT).getLong() : 0L));
+                            node.hasProperty(PROP_IMPORT_ERRORS_COUNT) ? node.getProperty(PROP_IMPORT_ERRORS_COUNT).getLong() : 0L,
+                            node.hasProperty(PROP_SCANNED_PATH) ? node.getPropertyAsString(PROP_SCANNED_PATH) : null));
                 }
                 return summaries;
             });
@@ -232,7 +235,8 @@ public final class ResultsStore {
                     errors = new ArrayList<>();
                 }
                 final List<String> log = Arrays.asList(StringUtils.split(StringUtils.defaultString(reportNode.getPropertyAsString(PROP_EXECUTION_LOG)), '\n'));
-                final ContentIntegrityResults results = new ContentIntegrityResults(testDate, 0L, workspace, errors, new ArrayList<>(log)).setStatus(status);
+                final ContentIntegrityResults results = new ContentIntegrityResults(testDate, 0L, workspace, errors, new ArrayList<>(log)).setStatus(status)
+                        .setScannedPath(reportNode.hasProperty(PROP_SCANNED_PATH) ? reportNode.getPropertyAsString(PROP_SCANNED_PATH) : null);
                 final JCRNodeIteratorWrapper files = reportNode.getNodes();
                 while (files.hasNext()) {
                     final JCRNodeWrapper file = (JCRNodeWrapper) files.nextNode();

@@ -113,6 +113,7 @@ export const GET_SCAN_RESULTS_LIST = gql`
                 id
                 startDate
                 workspace
+                scannedPath
                 status
                 errorCount
                 importErrorCount

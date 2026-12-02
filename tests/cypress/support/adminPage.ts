@@ -162,7 +162,7 @@ export const closeMenu = (): void => {
 /**
  * Selects an item of a dropdown. The items are displayed above the page, outside of the dropdown.
  */
-type ScanSummary = { id: string; startDate: string; workspace: string };
+type ScanSummary = { id: string; startDate: string; workspace: string; scannedPath: string | null; status: string; errorCount: number };
 
 // fractionalSecondDigits is newer than the TypeScript library of the tests
 const DATE_WITH_MILLISECONDS = {
@@ -171,15 +171,18 @@ const DATE_WITH_MILLISECONDS = {
 
 const labelOf = (summary: ScanSummary, withMilliseconds: boolean): string => {
     const workspace = summary.workspace === 'all-workspaces' ? 'All workspaces' : summary.workspace;
-    return `${new Date(summary.startDate).toLocaleString('en', withMilliseconds ? DATE_WITH_MILLISECONDS : undefined)} · ${workspace}`;
+    const date = new Date(summary.startDate).toLocaleString('en', withMilliseconds ? DATE_WITH_MILLISECONDS : undefined);
+    const label = summary.scannedPath ? `${date} · ${workspace} · ${summary.scannedPath}` : `${date} · ${workspace}`;
+    return ['finished', 'interrupted'].includes(summary.status) ? `${label} (${summary.errorCount})` : label;
 };
 
 /**
- * The label of results in the Scan dropdown: the date of their scan and its workspace, with the milliseconds when another
- * scan of the same workspace started within the same second. The date is formatted by this browser, as the page does.
+ * The label of results in the Scan dropdown: the date of their scan, its workspace and its path, then its number of errors
+ * once it is over, with the milliseconds when another scan has the same label. The date is formatted by this browser, as
+ * the page does.
  */
 export const getScanLabel = (resultsId: string): Cypress.Chainable<string> =>
-    graphql('{ integrity: contentIntegrity { scanResults: scanResultsSummaries { id startDate workspace } } }')
+    graphql('{ integrity: contentIntegrity { scanResults: scanResultsSummaries { id startDate workspace scannedPath status errorCount } } }')
         .then(data => {
             const summaries: ScanSummary[] = data.integrity.scanResults;
             const summary = summaries.find(s => s.id === resultsId);

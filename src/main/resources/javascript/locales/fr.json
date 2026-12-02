@@ -53,6 +53,7 @@
     "results": {
       "scan": "Analyse",
       "scanOption": "{{date}} · {{workspace}}",
+      "scanOptionWithPath": "{{date}} · {{workspace}} · {{path}}",
       "selectScan": "Sélectionnez une analyse",
       "allWorkspaces": "Tous les espaces de travail",
       "status": {
