@@ -34,6 +34,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -128,7 +129,8 @@ public class GqlIntegrityScan {
         scanResults.put(id, reportLogger.getReport().getID());
 
         final JahiaUser currentUser = BundleUtils.getOsgiService(JCRSessionFactory.class, null).getCurrentUser();
-        Executors.newSingleThreadExecutor().execute(() -> {
+        final ExecutorService executor = Executors.newSingleThreadExecutor();
+        executor.execute(() -> {
             Thread.currentThread().setPriority(Thread.MIN_PRIORITY);
 
             BundleUtils.getOsgiService(JCRSessionFactory.class, null).setCurrentUser(currentUser);
@@ -191,6 +193,8 @@ public class GqlIntegrityScan {
                 JcrSessionFilter.endRequest();
             }
         });
+        // The thread ends with its task: an executor never shut down keeps its idle thread until the server stops
+        executor.shutdown();
         return id;
     }
 
