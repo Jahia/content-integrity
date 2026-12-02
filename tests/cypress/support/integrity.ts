@@ -264,6 +264,19 @@ export const readFixAll = (variables: { id?: string; resultsID?: string }): Cypr
     graphql(`query($id: String, $resultsID: String) { integrity: contentIntegrity { fixAllExecution(id: $id, resultsID: $resultsID) { ${FIX_ALL_PROGRESS_FIELDS} } } }`,
         variables).then(data => data.integrity.fixAllExecution as FixAllProgress | null);
 
+/**
+ * Waits for the end of the fix of all the errors which runs on the results, if any: a test which fails while a fix
+ * runs must not leave it running, as no other fix of these results would be accepted.
+ */
+export const waitForFixAll = (resultsID: string, attempts = 60): void => {
+    readFixAll({resultsID}).then(running => {
+        if (running && attempts > 0) {
+            cy.wait(SCAN_POLLING_INTERVAL, {log: false});
+            waitForFixAll(resultsID, attempts - 1);
+        }
+    });
+};
+
 export type StoredReport = {
     path: string;
     status: string | null;
@@ -294,6 +307,18 @@ export const readStoredReport = (resultsId: string): Cypress.Chainable<StoredRep
 export const registerSlowCheck = (delayMs = 200): void => runFixture('scan/slowCheck.groovy', {DELAY: String(delayMs)});
 
 export const unregisterSlowCheck = (): void => runFixture('scan/slowCheck-cleanup.groovy');
+
+// The subtree in which CiSlowFixCheck finds an error on each of its SLOW_FIX_ERRORS nodes
+export const SLOW_FIX_PATH = '/sites/systemsite/contents/ci-slow-fix';
+export const SLOW_FIX_ERRORS = 20;
+
+/**
+ * Registers CiSlowFixCheck, whose fix waits the delay, in ms, on each error, for the tests which follow a fix of all the
+ * errors, or act while it runs. The fix of its SLOW_FIX_ERRORS errors with a delay of 500 ms lasts about 10 seconds.
+ */
+export const registerSlowFixCheck = (delayMs = 500): void => runFixture('scan/slowFixCheck.groovy', {DELAY: String(delayMs)});
+
+export const unregisterSlowFixCheck = (): void => runFixture('scan/slowFixCheck-cleanup.groovy');
 
 // The API returns at most 100 errors per page
 const ERRORS_PAGE_SIZE = 100;

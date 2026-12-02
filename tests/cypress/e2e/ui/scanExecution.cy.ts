@@ -1,5 +1,5 @@
 import {readExecution, registerSlowCheck, REPORTS_PATH, SLOW_SCAN, startScan, stopRunningScan, unregisterSlowCheck, waitForExecution} from '../../support/integrity';
-import {ADMIN_URL, getCurrentScanCard, getDialog, getDropdown, getScanLabel, selectInDropdown, visitAdmin} from '../../support/adminPage';
+import {ADMIN_URL, FailingWebSocket, getCurrentScanCard, getDialog, getDropdown, getScanLabel, selectInDropdown, visitAdmin} from '../../support/adminPage';
 
 // The query with which the page polls a scan
 const POLL_OPERATION = 'ContentIntegrityScan';
@@ -17,31 +17,6 @@ const interceptGraphql = (): void => {
 
 const countScanPolls = (): Cypress.Chainable<number> =>
     cy.get<{ request: { body: unknown } }[]>('@graphql.all').then(calls => calls.filter(c => operationsOf(c.request.body).includes(POLL_OPERATION)).length);
-
-/**
- * A WebSocket whose connection fails at once, as behind a proxy which does not let WebSockets through.
- */
-class FailingWebSocket {
-    static OPEN = 1;
-    readyState = 3;
-    onclose: ((event: { code: number }) => void) | null = null;
-    onerror: (() => void) | null = null;
-
-    constructor() {
-        setTimeout(() => {
-            this.onerror?.();
-            this.onclose?.({code: 1006});
-        });
-    }
-
-    send(): void {
-        // Never connected: nothing to send
-    }
-
-    close(): void {
-        // Already closed
-    }
-}
 
 /**
  * Stops the scan and expects the page to remove its card, which is displayed only while a scan runs. A scan stopped

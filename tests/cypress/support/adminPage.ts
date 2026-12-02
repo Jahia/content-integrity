@@ -194,3 +194,28 @@ export const selectInDropdown = (label: string, item: string | RegExp): void => 
  */
 export const getColumnLabels = (): Cypress.Chainable<string[]> =>
     getResultsTable().find('thead th').then(cells => cells.toArray().map(c => c.textContent.trim()).filter(l => l !== 'Fix status'));
+
+/**
+ * A WebSocket whose connection fails at once, as behind a proxy which does not let WebSockets through.
+ */
+export class FailingWebSocket {
+    static OPEN = 1;
+    readyState = 3;
+    onclose: ((event: { code: number }) => void) | null = null;
+    onerror: (() => void) | null = null;
+
+    constructor() {
+        setTimeout(() => {
+            this.onerror?.();
+            this.onclose?.({code: 1006});
+        });
+    }
+
+    send(): void {
+        // Never connected: nothing to send
+    }
+
+    close(): void {
+        // Already closed
+    }
+}
