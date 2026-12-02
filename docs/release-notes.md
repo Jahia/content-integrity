@@ -11,7 +11,7 @@
 
 ### Jahia 8
 
-#### <a name="latest"></a><a name="v4-0-1"></a>4.0.1
+#### <a name="latest"></a><a name="v4-1-0"></a>4.1.0
 
 Required Jahia version: 8.1.5.0
 
