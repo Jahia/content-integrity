@@ -25,6 +25,8 @@ const expectProgressThenOutcome = (): void => {
     getFixAllButton().should('be.disabled');
     getDialog('Outcome of the fix', 30000).within(() => {
         cy.get('[data-fix-outcome=fixed]').should('have.text', `Fixed: ${SLOW_FIX_ERRORS}`);
+        // Close is the one button of the dialog, and it has the focus
+        cy.get('button').should('have.length', 1).and('contain.text', 'Close').and('have.focus');
         cy.contains('button', 'Close').click();
     });
     getProgress().should('not.exist');
