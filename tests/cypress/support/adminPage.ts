@@ -112,10 +112,15 @@ export const closeDetailsPanel = (): void => {
 /**
  * An item of an opened menu, such as the one of a dropdown. The menu is displayed above the page, and scrolls when it is
  * longer than the screen, such as the list of the scans of a server which keeps many of them: the item is scrolled into
- * view first.
+ * view first, only when it is out of view. Aligned to the top, as cy.scrollIntoView() does, it scrolls the page under the
+ * menu when the page is already scrolled, and Moonstone 1.6 (Jahia 8.1.5) then ignores the click on the item.
  */
 export const getMenuItem = (label: string | RegExp): Cypress.Chainable<JQuery<HTMLElement>> =>
-    cy.contains('li.moonstone-menuItem', label).scrollIntoView().should('be.visible');
+    cy.contains('li.moonstone-menuItem', label)
+        .then($item => {
+            $item[0].scrollIntoView({block: 'nearest'});
+        })
+        .should('be.visible');
 
 /**
  * The filters of the results table, which are always displayed.
