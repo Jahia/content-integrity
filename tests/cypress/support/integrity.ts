@@ -190,33 +190,29 @@ export type ScanProgress = {
     logs: string[];
 };
 
-export type SubscriptionOutcome = {
-    events: ScanProgress[];
+export type SubscriptionOutcome<T = ScanProgress> = {
+    events: T[];
     completed: boolean;
     errors: string[];
 };
 
 /**
- * Follows a scan through the subscription contentIntegrityScan, as the administration page does: over the GraphQL
- * WebSocket endpoint, with the protocol of subscriptions-transport-ws and the session of the page. Resolves once the
- * server ends the subscription, refuses it, or after the timeout. A page of the server must be opened first.
+ * Follows a subscription as the administration page does: over the GraphQL WebSocket endpoint, with the protocol of
+ * subscriptions-transport-ws and the session of the page. Resolves once the server ends the subscription, refuses it,
+ * or after the timeout. A page of the server must be opened first.
  */
-export const followScan = (id: string, timeoutMs = 120000): Cypress.Chainable<SubscriptionOutcome> =>
-    cy.window({log: false}).then({timeout: timeoutMs + 5000}, win => new Cypress.Promise<SubscriptionOutcome>(resolve => {
-        const outcome: SubscriptionOutcome = {events: [], completed: false, errors: []};
+const follow = <T>(query: string, field: string, variables: Record<string, unknown>, timeoutMs: number): Cypress.Chainable<SubscriptionOutcome<T>> =>
+    cy.window({log: false}).then({timeout: timeoutMs + 5000}, win => new Cypress.Promise<SubscriptionOutcome<T>>(resolve => {
+        const outcome: SubscriptionOutcome<T> = {events: [], completed: false, errors: []};
         const socket = new win.WebSocket(`${Cypress.config().baseUrl.replace(/^http/, 'ws')}/modules/graphqlws`, 'graphql-ws');
         const timer = setTimeout(() => socket.close(), timeoutMs);
         socket.onopen = () => socket.send(JSON.stringify({type: 'connection_init', payload: {}}));
         socket.onmessage = message => {
             const data = JSON.parse(message.data);
             if (data.type === 'connection_ack') {
-                socket.send(JSON.stringify({
-                    id: '1',
-                    type: 'start',
-                    payload: {query: 'subscription($id: String!) { contentIntegrityScan(id: $id) { id status startDate resultsID logs } }', variables: {id}}
-                }));
-            } else if (data.type === 'data' && data.payload?.data?.contentIntegrityScan) {
-                outcome.events.push(data.payload.data.contentIntegrityScan);
+                socket.send(JSON.stringify({id: '1', type: 'start', payload: {query, variables}}));
+            } else if (data.type === 'data' && data.payload?.data?.[field]) {
+                outcome.events.push(data.payload.data[field]);
             } else if (data.type === 'data' || data.type === 'error') {
                 outcome.errors.push(...(data.payload?.errors || [data.payload]).map((e: { message?: string }) => e?.message || JSON.stringify(e)));
                 socket.close();
@@ -230,6 +226,43 @@ export const followScan = (id: string, timeoutMs = 120000): Cypress.Chainable<Su
             resolve(outcome);
         };
     }));
+
+// Follows a scan through the subscription contentIntegrityScan
+export const followScan = (id: string, timeoutMs = 120000): Cypress.Chainable<SubscriptionOutcome<ScanProgress>> =>
+    follow<ScanProgress>('subscription($id: String!) { contentIntegrityScan(id: $id) { id status startDate resultsID logs } }',
+        'contentIntegrityScan', {id}, timeoutMs);
+
+export type FixAllOutcome = { fixed: number; failed: number; failedIds: string[]; skipped: number; alreadyFixed: number };
+
+export type FixAllProgress = {
+    id: string;
+    status: string;
+    resultsID: string | null;
+    total: number;
+    processed: number;
+    fixed: number;
+    failed: number;
+    skipped: number;
+    error: string | null;
+    result: FixAllOutcome | null;
+};
+
+const FIX_ALL_PROGRESS_FIELDS = 'id status resultsID total processed fixed failed skipped error result { fixed failed failedIds skipped alreadyFixed }';
+
+// Follows a fix of all the errors through the subscription contentIntegrityFixAll
+export const followFixAll = (id: string, timeoutMs = 120000): Cypress.Chainable<SubscriptionOutcome<FixAllProgress>> =>
+    follow<FixAllProgress>(`subscription($id: String!) { contentIntegrityFixAll(id: $id) { ${FIX_ALL_PROGRESS_FIELDS} } }`,
+        'contentIntegrityFixAll', {id}, timeoutMs);
+
+// Starts the fix of all the errors matching the filters in the background, and yields the ID of its execution
+export const startFixAll = (resultsId: string, filters: string[]): Cypress.Chainable<string> =>
+    graphql('mutation($id: String!, $filters: [String]) { integrity: contentIntegrity { results: scanResultsDetails(id: $id, filters: $filters) { startFixAllErrors } } }',
+        {id: resultsId, filters}).then(data => data.integrity.results.startFixAllErrors as string);
+
+// The progress of a fix of all the errors: by its ID, or else the one which runs on the results
+export const readFixAll = (variables: { id?: string; resultsID?: string }): Cypress.Chainable<FixAllProgress | null> =>
+    graphql(`query($id: String, $resultsID: String) { integrity: contentIntegrity { fixAllExecution(id: $id, resultsID: $resultsID) { ${FIX_ALL_PROGRESS_FIELDS} } } }`,
+        variables).then(data => data.integrity.fixAllExecution as FixAllProgress | null);
 
 export type StoredReport = {
     path: string;

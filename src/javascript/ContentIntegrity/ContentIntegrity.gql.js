@@ -267,27 +267,51 @@ export const GET_ADMIN_PANEL_NODE = gql`
     }
 `;
 
-export const FIX_ALL_ERRORS = gql`
-    mutation ContentIntegrityFixAllErrors($resultsID: String!, $filters: [String]!) {
+export const START_FIX_ALL = gql`
+    mutation ContentIntegrityStartFixAll($resultsID: String!, $filters: [String]!) {
         integrity: contentIntegrity {
             results: scanResultsDetails(id: $resultsID, filters: $filters) {
-                fixAll: fixAllErrors {
-                    fixed
-                    failed
-                    failedIds
-                    skipped
-                    alreadyFixed
-                    skippedReasons {
-                        reason
-                        count
-                    }
-                    failures {
-                        checkName
-                        errorType
-                        message
-                        count
-                    }
-                }
+                fixAllID: startFixAllErrors
+            }
+        }
+    }
+`;
+
+// The fields of the progress of a fix all: shared by the query and the subscription, which is sent as a string
+export const FIX_ALL_PROGRESS_FIELDS = `
+    id
+    status
+    resultsID
+    total
+    processed
+    fixed
+    failed
+    skipped
+    error
+    result {
+        fixed
+        failed
+        failedIds
+        skipped
+        alreadyFixed
+        skippedReasons {
+            reason
+            count
+        }
+        failures {
+            checkName
+            errorType
+            message
+            count
+        }
+    }
+`;
+
+export const GET_FIX_ALL_EXECUTION = gql`
+    query ContentIntegrityFixAllExecution($id: String, $resultsID: String) {
+        integrity: contentIntegrity {
+            fixAll: fixAllExecution(id: $id, resultsID: $resultsID) {
+                ${FIX_ALL_PROGRESS_FIELDS}
             }
         }
     }

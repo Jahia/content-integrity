@@ -11,7 +11,15 @@
 
 ### Jahia 8
 
-#### <a name="latest"></a><a name="v4-0-0"></a>4.0.0
+#### <a name="latest"></a><a name="v4-0-1"></a>4.0.1
+
+Required Jahia version: 8.1.5.0
+
+* UI
+  * Results: **Fix all** runs in the background, and displays its progress next to its button, as the number of errors processed out of the number of errors to fix, with the number of errors fixed, not fixed and skipped so far. The progress is pushed by a GraphQL subscription, or polled when the WebSocket connection fails, and is displayed again once the filters change or the page is reloaded while the fix runs
+* GraphQL: added the field `startFixAllErrors` to the scan results, which starts the fix of all the errors matching the filters in the background and returns the ID of its execution, the subscription `contentIntegrityFixAll(id)`, which pushes its progress (`total`, `processed`, `fixed`, `failed`, `skipped`) until it is over, then its outcome (`result`, as returned by `fixAllErrors`), and the query `fixAllExecution(id, resultsID)`, which reads it. While it runs, the other fixes of the errors of the same results are refused
+
+#### <a name="v4-0-0"></a>4.0.0
 
 Required Jahia version: 8.1.5.0
 
