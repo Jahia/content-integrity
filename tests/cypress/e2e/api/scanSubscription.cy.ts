@@ -47,8 +47,9 @@ describe('Scan subscription', () => {
                 expect(outcome.events).to.be.empty;
                 expect(outcome.completed).to.equal(false);
                 expect(outcome.errors).to.not.be.empty;
-                // The module refuses it, or the security filter first from graphql-dxm-provider 3.8.0
-                expect(JSON.stringify(outcome.errors)).to.match(/not allowed to access the API|Permission denied/);
+                // The module refuses it, or the security filter first from graphql-dxm-provider 3.8.0, or the endpoint
+                // itself, which closes the connection of a guest on the Jahia 8-SNAPSHOT of 2026-11
+                expect(JSON.stringify(outcome.errors)).to.match(/not allowed to access the API|Permission denied|Subscriptions not allowed/);
             });
         });
     });

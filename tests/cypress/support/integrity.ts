@@ -205,7 +205,11 @@ const follow = <T>(query: string, field: string, variables: Record<string, unkno
     cy.window({log: false}).then({timeout: timeoutMs + 5000}, win => new Cypress.Promise<SubscriptionOutcome<T>>(resolve => {
         const outcome: SubscriptionOutcome<T> = {events: [], completed: false, errors: []};
         const socket = new win.WebSocket(`${Cypress.config().baseUrl.replace(/^http/, 'ws')}/modules/graphqlws`, 'graphql-ws');
-        const timer = setTimeout(() => socket.close(), timeoutMs);
+        let timedOut = false;
+        const timer = setTimeout(() => {
+            timedOut = true;
+            socket.close();
+        }, timeoutMs);
         socket.onopen = () => socket.send(JSON.stringify({type: 'connection_init', payload: {}}));
         socket.onmessage = message => {
             const data = JSON.parse(message.data);
@@ -213,7 +217,7 @@ const follow = <T>(query: string, field: string, variables: Record<string, unkno
                 socket.send(JSON.stringify({id: '1', type: 'start', payload: {query, variables}}));
             } else if (data.type === 'data' && data.payload?.data?.[field]) {
                 outcome.events.push(data.payload.data[field]);
-            } else if (data.type === 'data' || data.type === 'error') {
+            } else if (data.type === 'data' || data.type === 'error' || data.type === 'connection_error') {
                 outcome.errors.push(...(data.payload?.errors || [data.payload]).map((e: { message?: string }) => e?.message || JSON.stringify(e)));
                 socket.close();
             } else if (data.type === 'complete') {
@@ -221,8 +225,12 @@ const follow = <T>(query: string, field: string, variables: Record<string, unkno
                 socket.close();
             }
         };
-        socket.onclose = () => {
+        socket.onclose = event => {
             clearTimeout(timer);
+            // A server which refuses the connection itself closes it with a code, such as 1008, and sends no message
+            if (!outcome.completed && outcome.errors.length === 0 && !timedOut && event.code !== 1000) {
+                outcome.errors.push(`Connection closed: ${event.code} ${event.reason}`);
+            }
             resolve(outcome);
         };
     }));
