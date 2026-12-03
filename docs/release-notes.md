@@ -11,7 +11,18 @@
 
 ### Jahia 8
 
-#### <a name="latest"></a><a name="v4-0-0"></a>4.0.0
+#### <a name="latest"></a><a name="v4-1-0"></a>4.1.0
+
+Required Jahia version: 8.1.5.0
+
+* UI
+  * Results: **Fix all** runs in the background, and displays its progress next to its button, as the number of errors processed out of the number of errors to fix, with the number of errors fixed, not fixed and skipped so far. The progress is pushed by a GraphQL subscription, or polled when the WebSocket connection fails, and is displayed again once the filters change or the page is reloaded while the fix runs
+  * The dialogs have no close button in their header anymore: Cancel or Close, at their bottom, closes them, as Escape or a click outside of them does. The focus goes to their first field when they open
+  * Results: each scan of the Scan dropdown is named by its date and its workspace, then by the path it started from and, once it is over, its number of errors, such as `12/2/2026, 1:05:12 PM · default · /sites/digitall (20)`. The path is not known for the results stored by an older version. GraphQL: added the field `scannedPath` to `scanResultsSummaries`
+* GraphQL: added the field `startFixAllErrors` to the scan results, which starts the fix of all the errors matching the filters in the background and returns the ID of its execution, the subscription `contentIntegrityFixAll(id)`, which pushes its progress (`total`, `processed`, `fixed`, `failed`, `skipped`) until it is over, then its outcome (`result`, as returned by `fixAllErrors`), and the query `fixAllExecution(id, resultsID)`, which reads it. While it runs, the other fixes of the errors of the same results are refused
+* Fixed: the thread of each scan run from the administration screen or the GraphQL API stayed idle once the scan was over, until the server was stopped
+
+#### <a name="v4-0-0"></a>4.0.0
 
 Required Jahia version: 8.1.5.0
 

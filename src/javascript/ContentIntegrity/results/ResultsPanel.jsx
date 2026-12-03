@@ -48,6 +48,8 @@ const nodeFixState = (errors, states) => {
 
     return errors.some(e => states[e.id] === FIX_STATES.FAILED) ? FIX_STATES.FAILED : undefined;
 };
+// The results whose errors are all stored
+const COUNTED_STATUSES = ['finished', 'interrupted'];
 const DATE_WITH_MILLISECONDS = {year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3};
 // The default filter shows only the errors which block an XML import, when there are some: otherwise it would hide all of them
 const defaultFiltersOf = summary => (summary?.importErrorCount > 0 ? DEFAULT_FILTERS : NO_FILTERS);
@@ -344,11 +346,16 @@ export const ResultsPanel = ({requestedResultsId, refreshCount, isScanLocked, on
         );
     }
 
-    // The latest results first, named by the date of their scan, which the ID only encodes
-    const labelOf = (s, withMilliseconds) => t('label.results.scanOption', {
-        date: new Date(s.startDate).toLocaleString(i18n.language, withMilliseconds ? DATE_WITH_MILLISECONDS : undefined),
-        workspace: s.workspace === ALL_WORKSPACES ? t('label.results.allWorkspaces') : s.workspace
-    });
+    // The latest results first, named by the date of their scan, which the ID only encodes, its workspace and its path, and
+    // counted once the scan is over. The results stored by a version older than 4.1.0 have no path
+    const labelOf = (s, withMilliseconds) => {
+        const label = t(s.scannedPath ? 'label.results.scanOptionWithPath' : 'label.results.scanOption', {
+            date: new Date(s.startDate).toLocaleString(i18n.language, withMilliseconds ? DATE_WITH_MILLISECONDS : undefined),
+            workspace: s.workspace === ALL_WORKSPACES ? t('label.results.allWorkspaces') : s.workspace,
+            path: s.scannedPath
+        });
+        return COUNTED_STATUSES.includes(s.status) ? `${label} (${s.errorCount})` : label;
+    };
     const labels = summaries.map(s => labelOf(s, false));
     // Two scans started within the same second would have the same label: their milliseconds tell them apart
     const resultsData = summaries.map((s, i) => ({

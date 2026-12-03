@@ -153,6 +153,7 @@ public class ContentIntegrityServiceImpl implements ContentIntegrityService {
             if (persistResults) {
                 // The report of the scan is stored from its start, then updated with its log until its end
                 reportLogger = new ScanReportLogger(callerLogger, new ContentIntegrityResults(start, 0L, workspace, new ArrayList<>(), new ArrayList<>())
+                        .setScannedPath(path)
                         .setStatus(ContentIntegrityResults.Status.RUNNING));
                 reportLogger.flush();
             }
@@ -213,7 +214,7 @@ public class ContentIntegrityServiceImpl implements ContentIntegrityService {
                 final ExternalLogger[] externalLoggersArray = externalLoggers.toArray(new ExternalLogger[0]);
                 printChecksDuration(testDuration, activeChecks, externalLoggersArray);
                 Utils.validateImportCompatibility(errors, logger, externalLoggersArray);
-                finalResults = new ContentIntegrityResults(start, testDuration, workspace, errors, summary).setInterrupted(interrupted);
+                finalResults = new ContentIntegrityResults(start, testDuration, workspace, errors, summary).setScannedPath(path).setInterrupted(interrupted);
                 if (reportLogger != null) saveResults(finalResults, reportLogger.getLines(), true);
                 return finalResults;
             } catch (RepositoryException e) {
@@ -221,7 +222,7 @@ public class ContentIntegrityServiceImpl implements ContentIntegrityService {
             } catch (InterruptedScanException e) {
                 Utils.log("Scan interrupted before the end", Utils.LOG_LEVEL.WARN, logger, externalLogger);
                 // Stopped while the nodes to scan were counted, so before any node was checked: the results record the interrupted scan
-                finalResults = new ContentIntegrityResults(start, System.currentTimeMillis() - start, workspace, new ArrayList<>(), new ArrayList<>()).setInterrupted(true);
+                finalResults = new ContentIntegrityResults(start, System.currentTimeMillis() - start, workspace, new ArrayList<>(), new ArrayList<>()).setScannedPath(path).setInterrupted(true);
                 if (reportLogger != null) saveResults(finalResults, reportLogger.getLines(), true);
                 return finalResults;
             }

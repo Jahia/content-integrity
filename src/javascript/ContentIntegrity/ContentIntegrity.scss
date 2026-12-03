@@ -775,3 +775,13 @@
   align-items: center;
   gap: var(--spacing-small);
 }
+
+.fixAllProgress {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-small);
+
+  progress {
+    width: 160px;
+  }
+}

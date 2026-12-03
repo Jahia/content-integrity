@@ -112,10 +112,15 @@ export const closeDetailsPanel = (): void => {
 /**
  * An item of an opened menu, such as the one of a dropdown. The menu is displayed above the page, and scrolls when it is
  * longer than the screen, such as the list of the scans of a server which keeps many of them: the item is scrolled into
- * view first.
+ * view first, only when it is out of view. Aligned to the top, as cy.scrollIntoView() does, it scrolls the page under the
+ * menu when the page is already scrolled, and Moonstone 1.6 (Jahia 8.1.5) then ignores the click on the item.
  */
 export const getMenuItem = (label: string | RegExp): Cypress.Chainable<JQuery<HTMLElement>> =>
-    cy.contains('li.moonstone-menuItem', label).scrollIntoView().should('be.visible');
+    cy.contains('li.moonstone-menuItem', label)
+        .then($item => {
+            $item[0].scrollIntoView({block: 'nearest'});
+        })
+        .should('be.visible');
 
 /**
  * The filters of the results table, which are always displayed.
@@ -157,7 +162,7 @@ export const closeMenu = (): void => {
 /**
  * Selects an item of a dropdown. The items are displayed above the page, outside of the dropdown.
  */
-type ScanSummary = { id: string; startDate: string; workspace: string };
+type ScanSummary = { id: string; startDate: string; workspace: string; scannedPath: string | null; status: string; errorCount: number };
 
 // fractionalSecondDigits is newer than the TypeScript library of the tests
 const DATE_WITH_MILLISECONDS = {
@@ -166,15 +171,18 @@ const DATE_WITH_MILLISECONDS = {
 
 const labelOf = (summary: ScanSummary, withMilliseconds: boolean): string => {
     const workspace = summary.workspace === 'all-workspaces' ? 'All workspaces' : summary.workspace;
-    return `${new Date(summary.startDate).toLocaleString('en', withMilliseconds ? DATE_WITH_MILLISECONDS : undefined)} · ${workspace}`;
+    const date = new Date(summary.startDate).toLocaleString('en', withMilliseconds ? DATE_WITH_MILLISECONDS : undefined);
+    const label = summary.scannedPath ? `${date} · ${workspace} · ${summary.scannedPath}` : `${date} · ${workspace}`;
+    return ['finished', 'interrupted'].includes(summary.status) ? `${label} (${summary.errorCount})` : label;
 };
 
 /**
- * The label of results in the Scan dropdown: the date of their scan and its workspace, with the milliseconds when another
- * scan of the same workspace started within the same second. The date is formatted by this browser, as the page does.
+ * The label of results in the Scan dropdown: the date of their scan, its workspace and its path, then its number of errors
+ * once it is over, with the milliseconds when another scan has the same label. The date is formatted by this browser, as
+ * the page does.
  */
 export const getScanLabel = (resultsId: string): Cypress.Chainable<string> =>
-    graphql('{ integrity: contentIntegrity { scanResults: scanResultsSummaries { id startDate workspace } } }')
+    graphql('{ integrity: contentIntegrity { scanResults: scanResultsSummaries { id startDate workspace scannedPath status errorCount } } }')
         .then(data => {
             const summaries: ScanSummary[] = data.integrity.scanResults;
             const summary = summaries.find(s => s.id === resultsId);
@@ -194,3 +202,28 @@ export const selectInDropdown = (label: string, item: string | RegExp): void => 
  */
 export const getColumnLabels = (): Cypress.Chainable<string[]> =>
     getResultsTable().find('thead th').then(cells => cells.toArray().map(c => c.textContent.trim()).filter(l => l !== 'Fix status'));
+
+/**
+ * A WebSocket whose connection fails at once, as behind a proxy which does not let WebSockets through.
+ */
+export class FailingWebSocket {
+    static OPEN = 1;
+    readyState = 3;
+    onclose: ((event: { code: number }) => void) | null = null;
+    onerror: (() => void) | null = null;
+
+    constructor() {
+        setTimeout(() => {
+            this.onerror?.();
+            this.onclose?.({code: 1006});
+        });
+    }
+
+    send(): void {
+        // Never connected: nothing to send
+    }
+
+    close(): void {
+        // Already closed
+    }
+}

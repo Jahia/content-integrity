@@ -160,6 +160,14 @@ public class GqlIntegrityService {
     }
 
     @GraphQLField
+    @GraphQLDescription("The progress of a fix of all the errors started by startFixAllErrors: the one of the given ID, or else the one which " +
+            "runs on the given results. Null if there is none")
+    public GqlFixAllProgress getFixAllExecution(@GraphQLName("id") @GraphQLDescription("ID of the execution") String executionID,
+                                                @GraphQLName("resultsID") @GraphQLDescription("ID of the results") String resultsID) {
+        return GqlFixAllExecution.read(executionID, resultsID);
+    }
+
+    @GraphQLField
     public GqlScanResults getScanResultsDetails(@GraphQLName("id") String id, @GraphQLName("filters") Collection<String> filters) {
         final GqlScanResults results = new GqlScanResults(service, id, filters);
         return results.isValid() ? results : null;

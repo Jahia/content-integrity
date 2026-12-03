@@ -440,7 +440,9 @@ public final class Utils {
                 .collect(Collectors.toList());
         final List<String> executionLog = results.stream().map(ContentIntegrityResults::getExecutionLog).flatMap(List::stream).collect(Collectors.toList());
         final boolean interrupted = results.stream().anyMatch(ContentIntegrityResults::isInterrupted);
-        return new ContentIntegrityResults(testDate, duration, workspace, errors, executionLog).setInterrupted(interrupted);
+        // The workspaces of a scan are scanned from the same path
+        final String scannedPath = results.stream().map(ContentIntegrityResults::getScannedPath).filter(Objects::nonNull).findFirst().orElse(null);
+        return new ContentIntegrityResults(testDate, duration, workspace, errors, executionLog).setScannedPath(scannedPath).setInterrupted(interrupted);
     }
 
     public static ContentIntegrityErrorList mergeErrorLists(ContentIntegrityErrorList... errorLists) {

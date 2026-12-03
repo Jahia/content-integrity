@@ -1,6 +1,6 @@
 import React, {useEffect, useRef} from 'react';
 import PropTypes from 'prop-types';
-import {Button, Close, Typography} from '@jahia/moonstone';
+import {Typography} from '@jahia/moonstone';
 import {Card} from './Card';
 import styles from '../ContentIntegrity.scss';
 
@@ -11,8 +11,9 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
 
 /**
  * Modal dialog built on Moonstone primitives. Moonstone, as shared by Jahia 8.1 and 8.2,
- * ships no Modal component. Escape closes it, focus is trapped inside it while open and restored
- * to the trigger on close.
+ * ships no Modal component. It has no close button of its own: its actions hold the one that closes
+ * it, such as Cancel or Close, and Escape or a click outside of it closes it too. Focus is trapped
+ * inside it while open and restored to the trigger on close.
  */
 export const Dialog = ({isOpen, title, onClose, actions, children, size}) => {
     const dialogRef = useRef(null);
@@ -94,7 +95,6 @@ export const Dialog = ({isOpen, title, onClose, actions, children, size}) => {
                 <Card className={styles.dialogPaper}>
                     <div className={styles.dialogHeader}>
                         <Typography id={titleId.current} variant="heading" weight="bold">{title}</Typography>
-                        <Button variant="ghost" icon={<Close/>} aria-label="Close" onClick={onClose}/>
                     </div>
                     <div className={styles.dialogBody}>{children}</div>
                     {actions && <div className={styles.dialogActions}>{actions}</div>}

@@ -54,8 +54,9 @@ describe('VersionHistoryCheck', () => {
         });
 
         it('does not report TOO_MANY_VERSIONS as fixed when the versions kept by the purge are still too many', () => {
-            // The default and the live nodes use their versions: the purge can't remove them
-            expectFixFails(ROOT, CHECKS, 'EDIT', 'TOO_MANY_VERSIONS', `${ROOT}/used-versions`);
+            // The default and the live nodes use their versions: the purge can't remove them. The second publication changes
+            // an i18n property only, so Jahia adds its version to the translation node, not to the node itself
+            expectFixFails(ROOT, CHECKS, 'EDIT', 'TOO_MANY_VERSIONS', `${ROOT}/used-versions/j:translation_en`);
         });
     });
 });

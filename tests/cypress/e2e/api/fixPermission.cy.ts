@@ -12,6 +12,7 @@ const FIXER = {username: `ci-${SITE}-fixer`, password: `ci-${SITE}-fixer-Pwd1!`}
 const FIX_ERROR = 'mutation($resultsId: String!, $id: String!) { integrity: contentIntegrity { results: scanResultsDetails(id: $resultsId) { error: fixError(id: $id) { fixed } } } }';
 const FIX_ERRORS = 'mutation($resultsId: String!, $ids: [String]!) { integrity: contentIntegrity { results: scanResultsDetails(id: $resultsId) { errors: fixErrors(ids: $ids) { fixed } } } }';
 const FIX_ALL = 'mutation($resultsId: String!) { integrity: contentIntegrity { results: scanResultsDetails(id: $resultsId) { fixAll: fixAllErrors { fixed } } } }';
+const START_FIX_ALL = 'mutation($resultsId: String!) { integrity: contentIntegrity { results: scanResultsDetails(id: $resultsId) { startFixAllErrors } } }';
 
 const expectPermissionError = (body: any) => {
     expect(body.errors, 'GraphQL errors').to.have.length.greaterThan(0);
@@ -55,6 +56,7 @@ describe('Permission to fix the errors', () => {
         requestAs(VIEWER, FIX_ERROR, {resultsId: results.resultsId, id: results.errors[0].id}).then(expectPermissionError);
         requestAs(VIEWER, FIX_ERRORS, {resultsId: results.resultsId, ids: [results.errors[0].id]}).then(expectPermissionError);
         requestAs(VIEWER, FIX_ALL, {resultsId: results.resultsId}).then(expectPermissionError);
+        requestAs(VIEWER, START_FIX_ALL, {resultsId: results.resultsId}).then(expectPermissionError);
         scan(LOCKS, ['LockSanityCheck']).then(after => expect(after.errors).to.have.length(results.errors.length));
     });
 

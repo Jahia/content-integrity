@@ -44,13 +44,19 @@ describe('Results table', () => {
     after(() => deleteTestSite(SITE));
 
     let resultsId: string;
+    let errorCount: number;
 
     // The page displays the latest scan results
     beforeEach(() => {
         scan(`/sites/${SITE}`, CHECKS).then(results => {
             resultsId = results.resultsId;
+            errorCount = results.errors.length;
         });
         visitLatestResults();
+    });
+
+    it('names the selected scan by its date, its workspace, its path and its number of errors', () => {
+        getDropdown('Scan').should('contain.text', ` · default · /sites/${SITE} (${errorCount})`);
     });
 
     it('displays the path, the workspace, the check name, the error type and the message by default, as a tree of the nodes and their errors', () => {

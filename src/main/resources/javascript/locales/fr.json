@@ -53,6 +53,7 @@
     "results": {
       "scan": "Analyse",
       "scanOption": "{{date}} · {{workspace}}",
+      "scanOptionWithPath": "{{date}} · {{workspace}} · {{path}}",
       "selectScan": "Sélectionnez une analyse",
       "allWorkspaces": "Tous les espaces de travail",
       "status": {
@@ -283,7 +284,9 @@
       "title": "Corriger toutes les erreurs affichées",
       "description": "Le correctif de son contrôle sera exécuté sur chacune des {{count}} erreurs correspondant aux filtres.",
       "warning": "Certains correctifs suppriment du contenu, par exemple un nœud dont le type n'est plus déclaré. Les erreurs dont le contrôle ne fournit pas de correctif, et celles corrigées avec une valeur saisie, sont ignorées.",
-      "confirm": "Corriger {{count}} erreurs"
+      "confirm": "Corriger {{count}} erreurs",
+      "progress": "{{processed}} / {{total}} erreurs traitées : {{fixed}} corrigées, {{failed}} non corrigées, {{skipped}} ignorées",
+      "progressLabel": "Avancement de la correction de toutes les erreurs"
     },
     "deleteResults": {
       "button": "Supprimer",

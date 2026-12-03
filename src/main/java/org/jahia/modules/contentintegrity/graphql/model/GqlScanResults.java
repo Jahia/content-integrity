@@ -190,6 +190,7 @@ public class GqlScanResults {
         if (values != null && values.size() != ids.size()) {
             throw new GqlJcrWrongInputException("The values have to be given for each error, in the order of the IDs");
         }
+        GqlFixAllExecution.checkNotRunning(getResultsID());
         final List<ContentIntegrityError> errors = new ArrayList<>(ids.size());
         final List<List<String>> errorsValues = new ArrayList<>(ids.size());
         for (int i = 0; i < ids.size(); i++) {
@@ -214,26 +215,53 @@ public class GqlScanResults {
 
     public GqlFixAllErrorsResult fixAllErrors() {
         checkFixPermission();
+        if (filteredErrors == null) return new GqlFixAllErrorsResult();
+        GqlFixAllExecution.checkNotRunning(getResultsID());
+        return fixAll(null);
+    }
+
+    public String startFixAllErrors() {
+        checkFixPermission();
+        if (filteredErrors == null) return null;
+        return GqlFixAllExecution.start(this);
+    }
+
+    /*
+     * Fixes the errors matching the filters, and tells the execution which runs it in the background, if any, after each error
+     */
+    GqlFixAllErrorsResult fixAll(GqlFixAllExecution execution) {
         final GqlFixAllErrorsResult result = new GqlFixAllErrorsResult();
         if (filteredErrors == null) return result;
 
-        for (ContentIntegrityError error : filteredErrors) {
-            if (error.isFixed()) {
-                result.addAlreadyFixed();
-                continue;
+        try {
+            for (ContentIntegrityError error : filteredErrors) {
+                fixInFixAll(error, result);
+                if (execution != null) execution.onProgress(result);
             }
-            final GqlFixAllErrorsResult.SkipReason skipReason = getSkipReason(error);
-            if (skipReason != null) {
-                result.addSkipped(skipReason);
-                continue;
-            }
-            service.fixError(error);
-            if (error.isFixed()) result.addFixed();
-            else result.addFailed(error);
+        } finally {
+            // The outcome of the fixes is stored with the results, in the JCR, including the one of the errors fixed before a failure
+            if (result.getFixed() > 0 || result.getFailed() > 0) service.saveFixedErrors(results);
         }
-        // The outcome of the fixes is stored with the results, in the JCR
-        if (result.getFixed() > 0 || result.getFailed() > 0) service.saveFixedErrors(results);
         return result;
+    }
+
+    private void fixInFixAll(ContentIntegrityError error, GqlFixAllErrorsResult result) {
+        if (error.isFixed()) {
+            result.addAlreadyFixed();
+            return;
+        }
+        final GqlFixAllErrorsResult.SkipReason skipReason = getSkipReason(error);
+        if (skipReason != null) {
+            result.addSkipped(skipReason);
+            return;
+        }
+        service.fixError(error);
+        if (error.isFixed()) result.addFixed();
+        else result.addFailed(error);
+    }
+
+    String getResultsID() {
+        return results == null ? null : results.getID();
     }
 
     /*

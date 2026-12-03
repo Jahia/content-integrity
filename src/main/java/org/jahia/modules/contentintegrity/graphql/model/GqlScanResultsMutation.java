@@ -40,4 +40,13 @@ public class GqlScanResultsMutation {
     public GqlFixAllErrorsResult fixAllErrors() {
         return results.fixAllErrors();
     }
+
+    @GraphQLField
+    @GraphQLDescription("Starts the fix of all the errors matching the filters of these results in the background, as fixAllErrors does, and " +
+            "returns the ID of its execution. Its progress is followed with the subscription contentIntegrityFixAll, or read with the query " +
+            "fixAllExecution. A single one runs at a time on given results, and no other fix of their errors is accepted until it is over. " +
+            "Requires the permission adminContentIntegrityFix")
+    public String startFixAllErrors() {
+        return results.startFixAllErrors();
+    }
 }

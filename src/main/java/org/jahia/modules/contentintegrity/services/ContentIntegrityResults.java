@@ -41,6 +41,7 @@ public class ContentIntegrityResults {
     private final List<String> executionLog;
     private final List<ContentIntegrityReport> reports;
     private Status status = Status.FINISHED;
+    private String scannedPath;
 
     public ContentIntegrityResults(Long testDate, Long testDuration, String workspace, List<ContentIntegrityError> errors, List<String> executionLog) {
         this.testDate = testDate;
@@ -75,6 +76,18 @@ public class ContentIntegrityResults {
 
     public String getWorkspace() {
         return workspace;
+    }
+
+    /**
+     * The path of the node the scan started from, null for results stored before it was recorded
+     */
+    public String getScannedPath() {
+        return scannedPath;
+    }
+
+    public ContentIntegrityResults setScannedPath(String scannedPath) {
+        this.scannedPath = scannedPath;
+        return this;
     }
 
     public List<String> getExecutionLog() {

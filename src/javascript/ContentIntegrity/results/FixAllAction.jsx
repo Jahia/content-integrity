@@ -1,58 +1,64 @@
 import React, {useState} from 'react';
 import PropTypes from 'prop-types';
-import {useApolloClient} from '@apollo/client';
 import {useTranslation} from 'react-i18next';
 import {Build, Button, Typography} from '@jahia/moonstone';
 import {ConfirmDialog} from '../common/ConfirmDialog';
-import {FIX_ALL_ERRORS} from '../ContentIntegrity.gql';
 import {FixOutcomeDialog} from './FixOutcomeDialog';
+import {useFixAllExecution} from './useFixAllExecution';
 import styles from '../ContentIntegrity.scss';
 
 /**
  * Fixes all the errors matching the active filters, each with the fix of the check which has detected it. A fix can
- * remove content, so the administrator confirms first, once they have ticked that the data are going to be altered. The outcome is displayed in a dialog, which tells why errors are
- * skipped or not fixed, and is passed to onFixed, which tags the errors not fixed.
+ * remove content, so the administrator confirms first, once they have ticked that the data are going to be altered. The fix
+ * runs in the background: its progress is displayed next to the button, as the number of errors processed out of the
+ * number of errors to fix. The outcome is displayed in a dialog, which tells why errors are skipped or not fixed, and is
+ * passed to onFixed, which tags the errors not fixed.
  */
 export const FixAllAction = ({resultsId, filterArgs, errorCount, onFixed}) => {
     const {t} = useTranslation('content-integrity');
-    const client = useApolloClient();
     const [isConfirming, setConfirming] = useState(false);
-    const [isFixing, setFixing] = useState(false);
     const [outcome, setOutcome] = useState(null);
+    const {start, progress, isRunning, isStarting, error} = useFixAllExecution(resultsId, result => {
+        // The errors already fixed are skipped as well
+        const skipped = [{reason: 'ALREADY_FIXED', count: result.alreadyFixed}, ...result.skippedReasons];
+        setOutcome({fixed: result.fixed, skipped, failures: result.failures});
+        onFixed(result);
+    });
 
     const fixAll = () => {
-        setFixing(true);
         setOutcome(null);
-        client.mutate({mutation: FIX_ALL_ERRORS, variables: {resultsID: resultsId, filters: filterArgs}, fetchPolicy: 'no-cache'})
-            .then(({data}) => {
-                const result = data?.integrity?.results?.fixAll;
-                // The errors already fixed are skipped as well
-                const skipped = [{reason: 'ALREADY_FIXED', count: result.alreadyFixed}, ...result.skippedReasons];
-                setOutcome({result: {fixed: result.fixed, skipped, failures: result.failures}});
-                onFixed(result);
-            })
-            .catch(e => setOutcome({error: e.message}))
-            .finally(() => {
-                setFixing(false);
-                setConfirming(false);
-            });
+        start(filterArgs)
+            .then(() => setConfirming(false))
+            .catch(() => setConfirming(false));
     };
+
+    const total = progress?.total ?? errorCount;
 
     return (
         <div className={styles.fixAll}>
-            {outcome?.error && <Typography variant="caption" className={styles.error} role="alert">{outcome.error}</Typography>}
+            {error && <Typography variant="caption" className={styles.error} role="alert">{error}</Typography>}
+            {isRunning && (
+                <div className={styles.fixAllProgress} data-fix-all-progress>
+                    <progress max={total || 1}
+                              value={progress.processed}
+                              aria-label={t('label.fixAll.progressLabel')}/>
+                    <Typography variant="caption">
+                        {t('label.fixAll.progress', {processed: progress.processed, total, fixed: progress.fixed, failed: progress.failed, skipped: progress.skipped})}
+                    </Typography>
+                </div>
+            )}
             <Button label={t('label.fixAll.button')}
                     icon={<Build/>}
                     size="big"
                     color="danger"
-                    isLoading={isFixing}
-                    isDisabled={errorCount === 0 || isFixing}
+                    isLoading={isStarting || isRunning}
+                    isDisabled={errorCount === 0 || isStarting || isRunning}
                     onClick={() => setConfirming(true)}/>
             <ConfirmDialog isOpen={isConfirming}
                            title={t('label.fixAll.title')}
                            confirmLabel={t('label.fixAll.confirm', {count: errorCount})}
                            icon={<Build/>}
-                           isPending={isFixing}
+                           isPending={isStarting}
                            onConfirm={fixAll}
                            onClose={() => setConfirming(false)}
                            requiresAcknowledgement
@@ -60,7 +66,7 @@ export const FixAllAction = ({resultsId, filterArgs, errorCount, onFixed}) => {
                 <Typography>{t('label.fixAll.description', {count: errorCount})}</Typography>
                 <Typography className={styles.helper}>{t('label.fixAll.warning')}</Typography>
             </ConfirmDialog>
-            <FixOutcomeDialog outcome={outcome?.result} onClose={() => setOutcome(null)}/>
+            <FixOutcomeDialog outcome={outcome} onClose={() => setOutcome(null)}/>
         </div>
     );
 };
