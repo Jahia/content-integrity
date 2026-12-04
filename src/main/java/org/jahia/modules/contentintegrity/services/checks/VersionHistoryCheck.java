@@ -12,7 +12,6 @@ import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorList;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
 import org.jahia.modules.contentintegrity.api.JCRUtils;
-import org.jahia.modules.contentintegrity.services.ContentIntegrityCheckConfigurationImpl;
 import org.jahia.modules.contentintegrity.services.Utils;
 import org.jahia.modules.external.ExtensionNode;
 import org.jahia.modules.external.ExternalNodeImpl;
@@ -46,8 +45,8 @@ public class VersionHistoryCheck extends AbstractContentIntegrityCheck implement
     private final ContentIntegrityCheckConfiguration configurations;
 
     public VersionHistoryCheck() {
-        configurations = new ContentIntegrityCheckConfigurationImpl();
-        configurations.declareDefaultParameter(THRESHOLD_KEY, defaultThreshold, ContentIntegrityCheckConfigurationImpl.INTEGER_PARSER, "Number of versions for a single node beyond which an error is raised");
+        configurations = new ContentIntegrityCheckConfiguration();
+        configurations.declareDefaultParameter(THRESHOLD_KEY, defaultThreshold, ContentIntegrityCheckConfiguration.INTEGER_PARSER, "Number of versions for a single node beyond which an error is raised");
     }
 
     @Override

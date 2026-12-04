@@ -11,7 +11,6 @@ import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorList;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
 import org.jahia.modules.contentintegrity.api.FixValuesDefinition;
 import org.jahia.modules.contentintegrity.api.JCRUtils;
-import org.jahia.modules.contentintegrity.services.ContentIntegrityCheckConfigurationImpl;
 import org.jahia.modules.contentintegrity.services.Utils;
 import org.jahia.modules.contentintegrity.services.util.AclPrincipals;
 import org.jahia.modules.contentintegrity.services.util.AclRoles;
@@ -134,8 +133,8 @@ public class AceSanityCheck extends AbstractContentIntegrityCheck implements
     private JahiaUserManagerService userService;
 
     public AceSanityCheck() {
-        configurations = new ContentIntegrityCheckConfigurationImpl();
-        getConfigurations().declareDefaultParameter(ACE_COUNT_THRESHOLD_KEY, ACE_COUNT_THRESHOLD_DEFAULT, ContentIntegrityCheckConfigurationImpl.INTEGER_PARSER, "Number of ACE nodes for a single site beyond which an error is raised");
+        configurations = new ContentIntegrityCheckConfiguration();
+        getConfigurations().declareDefaultParameter(ACE_COUNT_THRESHOLD_KEY, ACE_COUNT_THRESHOLD_DEFAULT, ContentIntegrityCheckConfiguration.INTEGER_PARSER, "Number of ACE nodes for a single site beyond which an error is raised");
     }
 
     @Override

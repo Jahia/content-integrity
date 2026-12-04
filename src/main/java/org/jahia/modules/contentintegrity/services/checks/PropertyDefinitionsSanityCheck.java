@@ -14,7 +14,6 @@ import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorList;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
 import org.jahia.modules.contentintegrity.api.FixValuesDefinition;
 import org.jahia.modules.contentintegrity.api.JCRUtils;
-import org.jahia.modules.contentintegrity.services.ContentIntegrityCheckConfigurationImpl;
 import org.jahia.modules.contentintegrity.services.Utils;
 import org.jahia.modules.contentintegrity.services.util.AclPrincipals;
 import org.jahia.modules.contentintegrity.services.util.AclRoles;
@@ -107,9 +106,9 @@ public class PropertyDefinitionsSanityCheck extends AbstractContentIntegrityChec
     private Validator validatorFactoryBean;
 
     public PropertyDefinitionsSanityCheck() {
-        configurations = new ContentIntegrityCheckConfigurationImpl();
-        getConfigurations().declareDefaultParameter(CHECK_SITE_LANGS_ONLY_KEY, Boolean.FALSE, ContentIntegrityCheckConfigurationImpl.BOOLEAN_PARSER, "If true, only the translation sub-nodes related to an active language are checked when the node is in a site");
-        getConfigurations().declareDefaultParameter(CHECK_NODE_VALIDATORS_KEY, Boolean.TRUE, ContentIntegrityCheckConfigurationImpl.BOOLEAN_PARSER, "If false, the node validators are not checked (property constraints are checked no matter this configuration)");
+        configurations = new ContentIntegrityCheckConfiguration();
+        getConfigurations().declareDefaultParameter(CHECK_SITE_LANGS_ONLY_KEY, Boolean.FALSE, ContentIntegrityCheckConfiguration.BOOLEAN_PARSER, "If true, only the translation sub-nodes related to an active language are checked when the node is in a site");
+        getConfigurations().declareDefaultParameter(CHECK_NODE_VALIDATORS_KEY, Boolean.TRUE, ContentIntegrityCheckConfiguration.BOOLEAN_PARSER, "If false, the node validators are not checked (property constraints are checked no matter this configuration)");
     }
 
     @Override

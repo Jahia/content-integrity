@@ -8,7 +8,6 @@ import org.jahia.modules.contentintegrity.api.ContentIntegrityCheckConfiguration
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorList;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
 import org.jahia.modules.contentintegrity.api.JCRUtils;
-import org.jahia.modules.contentintegrity.services.ContentIntegrityCheckConfigurationImpl;
 import org.jahia.osgi.BundleUtils;
 import org.jahia.services.content.JCRNodeWrapper;
 import org.jahia.services.content.JCRSessionWrapper;
@@ -52,8 +51,8 @@ public class StaticInternalLinksCheck extends AbstractContentIntegrityCheck impl
     private final ContentIntegrityCheckConfiguration configurations;
 
     public StaticInternalLinksCheck() {
-        configurations = new ContentIntegrityCheckConfigurationImpl();
-        configurations.declareDefaultParameter(IGNORE_LOCALHOST, Boolean.TRUE, ContentIntegrityCheckConfigurationImpl.BOOLEAN_PARSER, "Ignore localhost when scanning the domains of the sites");
+        configurations = new ContentIntegrityCheckConfiguration();
+        configurations.declareDefaultParameter(IGNORE_LOCALHOST, Boolean.TRUE, ContentIntegrityCheckConfiguration.BOOLEAN_PARSER, "Ignore localhost when scanning the domains of the sites");
     }
 
     @Override

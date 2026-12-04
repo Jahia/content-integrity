@@ -8,7 +8,6 @@ import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorList;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
 import org.jahia.modules.contentintegrity.api.JCRUtils;
-import org.jahia.modules.contentintegrity.services.ContentIntegrityCheckConfigurationImpl;
 import org.jahia.modules.contentintegrity.services.Utils;
 import org.jahia.modules.contentintegrity.services.util.RepairUtils;
 import org.jahia.services.content.JCRNodeWrapper;
@@ -42,7 +41,7 @@ import static org.jahia.modules.contentintegrity.api.Constants.JAHIANT_REFERENCE
 import static org.jahia.modules.contentintegrity.api.Constants.JAHIANT_TRANSLATION;
 import static org.jahia.modules.contentintegrity.api.Constants.JAHIA_REFERENCE_IN_FIELD_PREFIX;
 import static org.jahia.modules.contentintegrity.api.Constants.MIX_VERSIONABLE;
-import static org.jahia.modules.contentintegrity.services.ContentIntegrityCheckConfigurationImpl.BOOLEAN_PARSER;
+import static org.jahia.modules.contentintegrity.api.ContentIntegrityCheckConfiguration.BOOLEAN_PARSER;
 
 @Component(service = ContentIntegrityCheck.class, immediate = true)
 public class ReferencesSanityCheck extends AbstractContentIntegrityCheck implements ContentIntegrityCheck.IsConfigurable, ContentIntegrityCheck.SupportsIntegrityErrorFix {
@@ -69,7 +68,7 @@ public class ReferencesSanityCheck extends AbstractContentIntegrityCheck impleme
     private final ContentIntegrityCheckConfiguration configurations;
 
     public ReferencesSanityCheck() {
-        configurations = new ContentIntegrityCheckConfigurationImpl();
+        configurations = new ContentIntegrityCheckConfiguration();
         configurations.declareDefaultParameter(VALIDATE_REFS, Boolean.TRUE, BOOLEAN_PARSER, "Check the references sanity");
         configurations.declareDefaultParameter(VALIDATE_BACK_REFS, Boolean.FALSE, BOOLEAN_PARSER, "Check the back references sanity");
         configurations.declareDefaultParameter(VALIDATE_VERSION_HISTORY, Boolean.FALSE, BOOLEAN_PARSER, "Check the version history");

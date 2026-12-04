@@ -10,7 +10,6 @@ import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorList;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
 import org.jahia.modules.contentintegrity.api.JCRUtils;
-import org.jahia.modules.contentintegrity.services.ContentIntegrityCheckConfigurationImpl;
 import org.jahia.modules.contentintegrity.services.util.RepairUtils;
 import org.jahia.services.content.JCRContentUtils;
 import org.jahia.services.content.JCRNodeWrapper;
@@ -38,7 +37,7 @@ import static org.jahia.modules.contentintegrity.api.Constants.JMIX_DELETED_CHIL
 import static org.jahia.modules.contentintegrity.api.Constants.JMIX_LIVE_PROPERTIES;
 import static org.jahia.modules.contentintegrity.api.Constants.J_LIVE_PROPERTIES;
 import static org.jahia.modules.contentintegrity.api.Constants.ROOT_NODE_PATH;
-import static org.jahia.modules.contentintegrity.services.ContentIntegrityCheckConfigurationImpl.BOOLEAN_PARSER;
+import static org.jahia.modules.contentintegrity.api.ContentIntegrityCheckConfiguration.BOOLEAN_PARSER;
 
 @Component(service = ContentIntegrityCheck.class, immediate = true, property = {
         ContentIntegrityCheck.ExecutionCondition.APPLY_ON_WS + "=" + Constants.LIVE_WORKSPACE,
@@ -89,7 +88,7 @@ public class PublicationSanityLiveCheck extends AbstractContentIntegrityCheck im
     private final ContentIntegrityCheckConfiguration configurations;
 
     public PublicationSanityLiveCheck() {
-        configurations = new ContentIntegrityCheckConfigurationImpl();
+        configurations = new ContentIntegrityCheckConfiguration();
         configurations.declareDefaultParameter(DEEP_COMPARE_PUBLISHED_NODES, false, BOOLEAN_PARSER, "If true, the value of every property will be compared between default and live on the nodes without pending modification");
         configurations.declareDefaultParameter(REPORT_LIVE_ONLY_UNDEFINED_UGC_NODES, false, BOOLEAN_PARSER, "If true, the nodes which exist only in live, and for which we don't track if they are UGC nodes, will be reported as errors. Most of those errors should be considered as false positives.");
         // TODO: for multi-value properties, compare the order of the values

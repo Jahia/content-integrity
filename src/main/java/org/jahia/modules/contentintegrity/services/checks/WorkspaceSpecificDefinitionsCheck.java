@@ -9,7 +9,6 @@ import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorList;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
 import org.jahia.modules.contentintegrity.api.JCRUtils;
-import org.jahia.modules.contentintegrity.services.ContentIntegrityCheckConfigurationImpl;
 import org.jahia.modules.contentintegrity.services.util.RepairUtils;
 import org.jahia.services.content.JCRNodeWrapper;
 import org.jahia.utils.Patterns;
@@ -64,7 +63,7 @@ public class WorkspaceSpecificDefinitionsCheck extends AbstractContentIntegrityC
     private final Collection<PropertyWithValue> propertyWithValues = new ArrayList<>();
 
     public WorkspaceSpecificDefinitionsCheck() {
-        configurations = new ContentIntegrityCheckConfigurationImpl();
+        configurations = new ContentIntegrityCheckConfiguration();
         getConfigurations().declareDefaultParameter(WS_DEFAULT_TYPES_KEY, WS_DEFAULT_TYPES_DEFAULT_VAL, null, "Types which should be defined only in the default workspace (comma separated, spaces allowed)");
         getConfigurations().declareDefaultParameter(WS_DEFAULT_PROPERTIES_KEY, WS_DEFAULT_PROPERTIES_DEFAULT_VAL, null, "Properties which should be defined only in the default workspace (comma separated, spaces allowed)");
         getConfigurations().declareDefaultParameter(WS_DEFAULT_PROP_VALUES_KEY, WS_DEFAULT_PROP_VALUES_DEFAULT_VAL, null, "Properties which should be defined in the default workspace only with the specified value (format 'propertyName==value') or only with a value different from the specified one (format 'propertyName==value') (comma separated, spaces allowed)");

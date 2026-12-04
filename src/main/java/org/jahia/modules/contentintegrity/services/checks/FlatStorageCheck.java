@@ -5,7 +5,6 @@ import org.jahia.modules.contentintegrity.api.ContentIntegrityCheck;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityCheckConfiguration;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorList;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
-import org.jahia.modules.contentintegrity.services.ContentIntegrityCheckConfigurationImpl;
 import org.jahia.modules.contentintegrity.services.Utils;
 import org.jahia.services.content.JCRNodeWrapper;
 import org.osgi.service.component.annotations.Component;
@@ -25,8 +24,8 @@ public class FlatStorageCheck extends AbstractContentIntegrityCheck implements C
     private final ContentIntegrityCheckConfiguration configurations;
 
     public FlatStorageCheck() {
-        configurations = new ContentIntegrityCheckConfigurationImpl();
-        getConfigurations().declareDefaultParameter(THRESHOLD_KEY, DEFAULT_THRESHOLD, ContentIntegrityCheckConfigurationImpl.INTEGER_PARSER, "Number of children nodes beyond which an error is raised");
+        configurations = new ContentIntegrityCheckConfiguration();
+        getConfigurations().declareDefaultParameter(THRESHOLD_KEY, DEFAULT_THRESHOLD, ContentIntegrityCheckConfiguration.INTEGER_PARSER, "Number of children nodes beyond which an error is raised");
     }
 
     @Override

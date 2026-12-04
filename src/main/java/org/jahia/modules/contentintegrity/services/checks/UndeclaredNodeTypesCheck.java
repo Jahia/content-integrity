@@ -9,7 +9,6 @@ import org.jahia.modules.contentintegrity.api.ContentIntegrityCheckConfiguration
 import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorList;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
-import org.jahia.modules.contentintegrity.services.ContentIntegrityCheckConfigurationImpl;
 import org.jahia.modules.contentintegrity.services.util.RepairUtils;
 import org.jahia.osgi.BundleUtils;
 import org.jahia.services.content.JCRNodeWrapper;
@@ -67,7 +66,7 @@ public class UndeclaredNodeTypesCheck extends AbstractContentIntegrityCheck impl
     private String measuredSubtree;
 
     public UndeclaredNodeTypesCheck() {
-        configurations = new ContentIntegrityCheckConfigurationImpl();
+        configurations = new ContentIntegrityCheckConfiguration();
         configurations.declareDefaultParameter(TYPES_TO_FIX_KEY, TYPES_TO_FIX_DEFAULT_VAL, null, "Types whose errors the fix acts on: it deletes the nodes of such a primary type, and removes such a mixin from its nodes (comma separated, spaces allowed). The errors of the other types are not fixed");
     }
 
