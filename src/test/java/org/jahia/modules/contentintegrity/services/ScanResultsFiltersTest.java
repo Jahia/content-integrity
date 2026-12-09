@@ -1,8 +1,6 @@
-package org.jahia.modules.contentintegrity.graphql.model;
+package org.jahia.modules.contentintegrity.services;
 
 import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
-import org.jahia.modules.contentintegrity.services.ContentIntegrityErrorImpl;
-import org.jahia.modules.contentintegrity.services.ContentIntegrityErrorTypeImpl;
 import org.junit.Test;
 
 import java.util.Arrays;
@@ -15,7 +13,7 @@ import java.util.Set;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 
-public class GqlScanResultsTest {
+public class ScanResultsFiltersTest {
 
     @Test
     public void groupsTheValuesOfARepeatedColumn() {
@@ -23,31 +21,31 @@ public class GqlScanResultsTest {
         expected.put("errorType", values("INVALID_VALUE_TYPE", "INVALID_VALUE_CONSTRAINT"));
         expected.put("workspace", values("default"));
 
-        assertThat(GqlScanResults.parseFilters(Arrays.asList(
+        assertThat(ScanResultsDetailsImpl.parseFilters(Arrays.asList(
                 "errorType;INVALID_VALUE_TYPE", "workspace;default", "errorType;INVALID_VALUE_CONSTRAINT"), null), is(expected));
     }
 
     @Test
     public void keepsARepeatedFilterOnce() {
-        assertThat(GqlScanResults.parseFilters(Arrays.asList("workspace;live", "workspace;live"), null),
+        assertThat(ScanResultsDetailsImpl.parseFilters(Arrays.asList("workspace;live", "workspace;live"), null),
                 is(Collections.singletonMap("workspace", values("live"))));
     }
 
     @Test
     public void leavesOutTheIgnoredColumns() {
-        assertThat(GqlScanResults.parseFilters(Arrays.asList("errorType;A", "errorType;B", "workspace;live"), Collections.singleton("errorType")),
+        assertThat(ScanResultsDetailsImpl.parseFilters(Arrays.asList("errorType;A", "errorType;B", "workspace;live"), Collections.singleton("errorType")),
                 is(Collections.singletonMap("workspace", values("live"))));
     }
 
     @Test
     public void splitsOnTheFirstSemicolonOnly() {
-        assertThat(GqlScanResults.parseFilters(Collections.singleton("message;a;b"), null),
+        assertThat(ScanResultsDetailsImpl.parseFilters(Collections.singleton("message;a;b"), null),
                 is(Collections.singletonMap("message", values("a;b"))));
     }
 
     @Test
     public void keepsTheEmptyValue() {
-        assertThat(GqlScanResults.parseFilters(Arrays.asList("locale;", "locale;en"), null),
+        assertThat(ScanResultsDetailsImpl.parseFilters(Arrays.asList("locale;", "locale;en"), null),
                 is(Collections.singletonMap("locale", values("", "en"))));
     }
 
@@ -57,14 +55,14 @@ public class GqlScanResultsTest {
                 "default", null, new ContentIntegrityErrorTypeImpl("BROKEN_REF"), "Broken reference", "ReferencesSanityCheck",
                 "ReferencesSanityCheck", Collections.emptyMap(), Collections.emptySet(), false);
 
-        assertThat(GqlScanResults.getColumnValue(error, "locale"), is(""));
-        assertThat(GqlScanResults.getColumnValue(error, "workspace"), is("default"));
+        assertThat(ScanResultsDetailsImpl.columnValue(error, "locale"), is(""));
+        assertThat(ScanResultsDetailsImpl.columnValue(error, "workspace"), is("default"));
     }
 
     @Test
     public void ignoresAFilterWithoutValue() {
-        assertThat(GqlScanResults.parseFilters(Arrays.asList("errorType", ";value", null), null), is(Collections.emptyMap()));
-        assertThat(GqlScanResults.parseFilters(null, null), is(Collections.emptyMap()));
+        assertThat(ScanResultsDetailsImpl.parseFilters(Arrays.asList("errorType", ";value", null), null), is(Collections.emptyMap()));
+        assertThat(ScanResultsDetailsImpl.parseFilters(null, null), is(Collections.emptyMap()));
     }
 
     private static Set<String> values(String... values) {
