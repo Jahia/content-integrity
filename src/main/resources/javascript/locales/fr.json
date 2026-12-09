@@ -153,6 +153,7 @@
       "fixed": "Corrigée",
       "failed": "Non corrigée",
       "failedHelper": "La correction du contrôle n'a pas corrigé cette erreur. Elle doit être corrigée à la main.",
+      "skippedHelper": "Ignorée par la correction de toutes les erreurs : {{reason}}.",
       "fixCount": "Corriger {{count}} erreurs",
       "nodeHelper": "Corriger ensemble les erreurs du nœud : leurs valeurs sont enregistrées en une fois",
       "linkedHelper": "Les valeurs de ces erreurs sont enregistrées en une fois : le nœud n'est enregistré qu'une fois toutes ses propriétés obligatoires renseignées.",

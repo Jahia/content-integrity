@@ -153,6 +153,7 @@
       "fixed": "Fixed",
       "failed": "Not fixed",
       "failedHelper": "The fix of the check has not fixed this error. It needs to be fixed by hand.",
+      "skippedHelper": "Skipped by the fix of all the errors: {{reason}}.",
       "fixCount": "Fix {{count}} errors",
       "nodeHelper": "Fix the errors of the node together: their values are saved at once",
       "linkedHelper": "The values of these errors are saved at once: the node is saved only once all its mandatory properties are set.",
