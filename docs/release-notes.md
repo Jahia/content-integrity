@@ -11,7 +11,15 @@
 
 ### Jahia 8
 
-#### <a name="latest"></a><a name="v4-1-1"></a>4.1.1
+#### <a name="latest"></a><a name="v4-2-0"></a>4.2.0
+
+Required Jahia version: 8.1.5.0
+
+* API: the OSGi services `ScanExecutionService` and `ScanResultsService` run the scans and the fixes of all the errors, and keep the state of their executions. The GraphQL API calls them, so another module sees and follows the scans and the fixes that the administration screen starts. A single scan still runs at a time, whatever the client that starts it
+* API: the classes `ContentIntegrityResults`, `ContentIntegrityResultsSummary`, `ContentIntegrityReport` and `ConcurrentExecutionException` moved to the exported package `org.jahia.modules.contentintegrity.api`, because `ContentIntegrityService` returns or throws them
+* API: the exported package carries the changes of 4.1.1: `ContentIntegrityError` has `getFixSkipReason()` and `setFixSkipReason()`, and `ContentIntegrityService.getFixValuesDefinition()` throws `RepositoryException`. The fix of all the errors of `ScanResultsDetails` catches it, and skips the error with the reason `UNREADABLE_TARGET` of `FixAllOutcome.SkipReason`
+
+#### <a name="v4-1-1"></a>4.1.1
 
 Required Jahia version: 8.1.5.0
 

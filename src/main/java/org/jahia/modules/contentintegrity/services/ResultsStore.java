@@ -1,5 +1,7 @@
 package org.jahia.modules.contentintegrity.services;
 
+import org.jahia.modules.contentintegrity.api.ContentIntegrityResultsSummary;
+import org.jahia.modules.contentintegrity.api.ContentIntegrityResults;
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.JsonParser;

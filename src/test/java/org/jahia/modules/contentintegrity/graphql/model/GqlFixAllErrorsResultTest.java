@@ -1,12 +1,12 @@
 package org.jahia.modules.contentintegrity.graphql.model;
 
+import org.jahia.modules.contentintegrity.api.FixAllOutcome;
 import org.junit.Test;
 
 import java.util.Map;
 import java.util.stream.Collectors;
 
 import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.CoreMatchers.nullValue;
 import static org.junit.Assert.assertThat;
 
 public class GqlFixAllErrorsResultTest {
@@ -14,11 +14,11 @@ public class GqlFixAllErrorsResultTest {
     // The errors skipped by the fix of all the errors are counted by reason, UNREADABLE_TARGET included
     @Test
     public void countsTheSkippedErrorsByReason() {
-        final GqlFixAllErrorsResult result = new GqlFixAllErrorsResult();
-
-        result.addSkipped(GqlFixAllErrorsResult.SkipReason.NO_FIX);
-        result.addSkipped(GqlFixAllErrorsResult.SkipReason.NO_FIX);
-        result.addSkipped(GqlFixAllErrorsResult.SkipReason.UNREADABLE_TARGET);
+        final FixAllOutcome outcome = new FixAllOutcome();
+        outcome.addSkipped(FixAllOutcome.SkipReason.NO_FIX);
+        outcome.addSkipped(FixAllOutcome.SkipReason.NO_FIX);
+        outcome.addSkipped(FixAllOutcome.SkipReason.UNREADABLE_TARGET);
+        final GqlFixAllErrorsResult result = new GqlFixAllErrorsResult(outcome);
 
         assertThat(result.getSkipped(), is(3));
         final Map<String, Integer> counts = result.getSkippedReasons().stream()
@@ -30,7 +30,7 @@ public class GqlFixAllErrorsResultTest {
 
     @Test
     public void anEmptyResultSkipsNothing() {
-        final GqlFixAllErrorsResult result = new GqlFixAllErrorsResult();
+        final GqlFixAllErrorsResult result = new GqlFixAllErrorsResult(new FixAllOutcome());
         assertThat(result.getSkipped(), is(0));
         assertThat(result.getFixed(), is(0));
         assertThat(result.getFailed(), is(0));

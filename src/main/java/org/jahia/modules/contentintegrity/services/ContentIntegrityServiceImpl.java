@@ -1,5 +1,7 @@
 package org.jahia.modules.contentintegrity.services;
 
+import org.jahia.modules.contentintegrity.api.ContentIntegrityResultsSummary;
+import org.jahia.modules.contentintegrity.api.ContentIntegrityResults;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 import org.jahia.bin.Jahia;
@@ -13,7 +15,7 @@ import org.jahia.modules.contentintegrity.api.ContentIntegrityService;
 import org.jahia.modules.contentintegrity.api.ExternalLogger;
 import org.jahia.modules.contentintegrity.api.FixValuesDefinition;
 import org.jahia.modules.contentintegrity.api.JCRUtils;
-import org.jahia.modules.contentintegrity.services.exceptions.ConcurrentExecutionException;
+import org.jahia.modules.contentintegrity.api.ConcurrentExecutionException;
 import org.jahia.modules.contentintegrity.services.exceptions.InterruptedScanException;
 import org.jahia.modules.contentintegrity.services.util.ProgressMonitor;
 import org.jahia.services.content.JCRNodeWrapper;

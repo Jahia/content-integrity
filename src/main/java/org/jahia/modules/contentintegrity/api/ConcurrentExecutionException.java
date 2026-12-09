@@ -1,4 +1,4 @@
-package org.jahia.modules.contentintegrity.services.exceptions;
+package org.jahia.modules.contentintegrity.api;
 
 public class ConcurrentExecutionException extends Exception {
 

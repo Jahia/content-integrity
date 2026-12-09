@@ -1,7 +1,7 @@
 package org.jahia.modules.contentintegrity.graphql.model;
 
 import graphql.annotations.annotationTypes.GraphQLField;
-import org.jahia.modules.contentintegrity.services.ContentIntegrityReport;
+import org.jahia.modules.contentintegrity.api.ContentIntegrityReport;
 
 public class GqlScanReportFile {
 

@@ -3,7 +3,7 @@ package org.jahia.modules.contentintegrity.graphql.model;
 import graphql.annotations.annotationTypes.GraphQLDescription;
 import graphql.annotations.annotationTypes.GraphQLField;
 import graphql.annotations.annotationTypes.GraphQLName;
-import org.jahia.modules.contentintegrity.services.ContentIntegrityResultsSummary;
+import org.jahia.modules.contentintegrity.api.ContentIntegrityResultsSummary;
 
 import java.time.Instant;
 

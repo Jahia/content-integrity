@@ -14,7 +14,7 @@ import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityService;
 import org.jahia.modules.contentintegrity.jcrcommands.completers.ErrorIdCompleter;
 import org.jahia.modules.contentintegrity.jcrcommands.completers.TestDateCompleter;
-import org.jahia.modules.contentintegrity.services.ContentIntegrityResults;
+import org.jahia.modules.contentintegrity.api.ContentIntegrityResults;
 
 import java.util.List;
 

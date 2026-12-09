@@ -2,99 +2,63 @@ package org.jahia.modules.contentintegrity.graphql.model;
 
 import graphql.annotations.annotationTypes.GraphQLDescription;
 import graphql.annotations.annotationTypes.GraphQLField;
-import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
-import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
+import org.jahia.modules.contentintegrity.api.FixAllOutcome;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.stream.Collectors;
 
 @GraphQLDescription("The outcome of the fix of all the errors matching some filters")
 public class GqlFixAllErrorsResult {
 
-    /**
-     * Why an error is skipped by the fix of all the errors
-     */
-    public enum SkipReason {
-        NO_FIX, TAKES_VALUES, VIRTUAL_NODE, NODE_NOT_FOUND, UNREADABLE_TARGET
-    }
+    private final FixAllOutcome outcome;
 
-    private int fixed;
-    private int failed;
-    private int skipped;
-    private int alreadyFixed;
-    private final List<String> failedIds = new ArrayList<>();
-    private final Map<SkipReason, Integer> skippedByReason = new LinkedHashMap<>();
-    private final Map<List<String>, GqlFixFailure> failures = new LinkedHashMap<>();
-
-    void addFixed() {
-        fixed++;
-    }
-
-    void addFailed(ContentIntegrityError error) {
-        failed++;
-        failedIds.add(error.getErrorID());
-        final String errorType = Optional.ofNullable(error.getErrorType()).map(ContentIntegrityErrorType::getKey).orElse(null);
-        failures.computeIfAbsent(Arrays.asList(error.getIntegrityCheckName(), errorType, error.getFixFailureMessage()),
-                key -> new GqlFixFailure(key.get(0), key.get(1), key.get(2))).count++;
-    }
-
-    void addSkipped(SkipReason reason) {
-        skipped++;
-        skippedByReason.merge(reason, 1, Integer::sum);
-    }
-
-    void addAlreadyFixed() {
-        alreadyFixed++;
+    public GqlFixAllErrorsResult(FixAllOutcome outcome) {
+        this.outcome = outcome;
     }
 
     @GraphQLField
     @GraphQLDescription("Number of errors fixed")
     public int getFixed() {
-        return fixed;
+        return outcome.getFixed();
     }
 
     @GraphQLField
     @GraphQLDescription("Number of errors whose fix has failed")
     public int getFailed() {
-        return failed;
+        return outcome.getFailed();
     }
 
     @GraphQLField
     @GraphQLDescription("Identifiers of the errors whose fix has failed, in the order of the results")
     public List<String> getFailedIds() {
-        return Collections.unmodifiableList(failedIds);
+        return outcome.getFailedIds();
     }
 
     @GraphQLField
     @GraphQLDescription("The errors whose fix has failed, grouped by check, error type and reason")
     public List<GqlFixFailure> getFailures() {
-        return new ArrayList<>(failures.values());
+        return outcome.getFailures().stream().map(GqlFixFailure::new).collect(Collectors.toList());
     }
 
     @GraphQLField
     @GraphQLDescription("Number of errors skipped: their check provides no fix, they are fixed with values typed by an administrator, " +
             "their node is virtual, it does not exist anymore, or its fix could not be prepared")
     public int getSkipped() {
-        return skipped;
+        return outcome.getSkipped();
     }
 
     @GraphQLField
     @GraphQLDescription("The errors skipped, counted by reason: NO_FIX, TAKES_VALUES, VIRTUAL_NODE, NODE_NOT_FOUND or UNREADABLE_TARGET")
     public List<GqlSkippedErrors> getSkippedReasons() {
-        final List<GqlSkippedErrors> reasons = new ArrayList<>();
-        skippedByReason.forEach((reason, count) -> reasons.add(new GqlSkippedErrors(reason.name(), count)));
-        return reasons;
+        return outcome.getSkippedByReason().entrySet().stream()
+                .map(e -> new GqlSkippedErrors(e.getKey().name(), e.getValue()))
+                .collect(Collectors.toList());
     }
 
     @GraphQLField
     @GraphQLDescription("Number of errors which were already fixed")
     public int getAlreadyFixed() {
-        return alreadyFixed;
+        return outcome.getAlreadyFixed();
     }
 
     @GraphQLDescription("Errors skipped for the same reason")
@@ -123,36 +87,31 @@ public class GqlFixAllErrorsResult {
 
     @GraphQLDescription("Errors of the same type whose fix has failed for the same reason")
     public static class GqlFixFailure {
-        private final String checkName;
-        private final String errorType;
-        private final String message;
-        private int count;
+        private final FixAllOutcome.Failure failure;
 
-        GqlFixFailure(String checkName, String errorType, String message) {
-            this.checkName = checkName;
-            this.errorType = errorType;
-            this.message = message;
+        GqlFixFailure(FixAllOutcome.Failure failure) {
+            this.failure = failure;
         }
 
         @GraphQLField
         public String getCheckName() {
-            return checkName;
+            return failure.getCheckName();
         }
 
         @GraphQLField
         public String getErrorType() {
-            return errorType;
+            return failure.getErrorType();
         }
 
         @GraphQLField
         @GraphQLDescription("The message of the exception raised by the fix, null when the fix has run without fixing the error")
         public String getMessage() {
-            return message;
+            return failure.getMessage();
         }
 
         @GraphQLField
         public int getCount() {
-            return count;
+            return failure.getCount();
         }
     }
 }
