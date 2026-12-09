@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <!-- Jahia 8.2 and Java 17, as the module mcp-server: content-integrity itself keeps Jahia 8.1.5 and Java 11 -->
+    <parent>
+        <artifactId>jahia-modules</artifactId>
+        <groupId>org.jahia.modules</groupId>
+        <version>8.2.2.0</version>
+    </parent>
+    <groupId>org.jahia.community</groupId>
+    <artifactId>content-integrity-mcp</artifactId>
+    <name>Content Integrity - MCP tools</name>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>bundle</packaging>
+    <description>Contributes the scans and the fixes of Content Integrity as tools of the Jahia MCP server</description>
+
+    <properties>
+        <jahia-depends>content-integrity,mcp-server</jahia-depends>
+        <jahia-module-type>system</jahia-module-type>
+        <jahia-deploy-on-site>system</jahia-deploy-on-site>
+        <maven.compiler.release>17</maven.compiler.release>
+        <content-integrity.version>4.2.0-SNAPSHOT</content-integrity.version>
+        <mcp-server.version>1.0.0-SNAPSHOT</mcp-server.version>
+        <!--
+        The services of the scans are exported by content-integrity 4.2. The tool interface of mcp-server is version 1.x.
+        Jackson: the range of mcp-server, whose tool interface uses JsonNode.
+        -->
+        <import-package>org.jahia.modules.contentintegrity.api;version="[4.2,5)",
+            org.jahia.modules.mcp.spi.tool;version="[1.0,2)",
+            com.fasterxml.jackson.databind;version="[2.13,3)",
+            com.fasterxml.jackson.databind.node;version="[2.13,3)"</import-package>
+    </properties>
+
+    <scm>
+        <connection>scm:git:git@github.com:Jahia/content-integrity</connection>
+        <developerConnection>scm:git:git@github.com:Jahia/content-integrity</developerConnection>
+        <url>https://github.com/Jahia/content-integrity</url>
+        <tag>HEAD</tag>
+    </scm>
+
+    <repositories>
+        <repository>
+            <id>jahia-public</id>
+            <name>Jahia Public Repository</name>
+            <url>https://devtools.jahia.com/nexus/content/groups/public</url>
+            <releases>
+                <enabled>true</enabled>
+                <updatePolicy>never</updatePolicy>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+        </repository>
+    </repositories>
+
+    <distributionManagement>
+        <repository>
+            <id>ps-releases</id>
+            <url>https://devtools.jahia.com/nexus/content/repositories/jahia-professional-services-public-repository</url>
+        </repository>
+        <snapshotRepository>
+            <id>ps-snapshots</id>
+            <url>https://devtools.jahia.com/nexus/content/repositories/jahia-professional-services-private-repository</url>
+        </snapshotRepository>
+    </distributionManagement>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.felix</groupId>
+                <artifactId>maven-bundle-plugin</artifactId>
+                <extensions>true</extensions>
+                <configuration>
+                    <instructions>
+                        <_dsannotations>*</_dsannotations>
+                        <!-- The references of the base class of the tools are declared in it -->
+                        <_dsannotations-options>inherit</_dsannotations-options>
+                    </instructions>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.jahia.community</groupId>
+            <artifactId>content-integrity</artifactId>
+            <version>${content-integrity.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.jahia.modules</groupId>
+            <artifactId>mcp-server</artifactId>
+            <version>${mcp-server.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.19.0</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>4.13.2</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>
