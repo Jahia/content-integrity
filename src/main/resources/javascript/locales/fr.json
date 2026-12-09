@@ -169,7 +169,7 @@
       "AceSanityCheck": {
         "NO_PRINCIPAL": "Définit l'utilisateur ou le groupe choisi comme principal de l'entrée de contrôle d'accès.",
         "NO_ROLES_PROP": "Définit les rôles choisis sur l'entrée de contrôle d'accès.",
-        "INVALID_PRINCIPAL": "Retire les rôles accordés à ce principal sur le nœud. Corrigée dans l'espace default uniquement.",
+        "INVALID_PRINCIPAL": "Retire les rôles accordés à ce principal sur le nœud, puis publie la liste de contrôle d'accès lorsqu'elle était synchronisée avec live. Une liste qui portait d'autres changements non publiés reste à sa publication.",
         "NO_ACE_TYPE_PROP": "Supprime l'entrée de contrôle d'accès. Une entrée standard supprimée dans l'espace default voit sa liste de contrôle d'accès publiée à nouveau, une entrée externe est supprimée dans les deux espaces.",
         "INVALID_ACE_TYPE_PROP": "Supprime l'entrée de contrôle d'accès. Une entrée standard supprimée dans l'espace default voit sa liste de contrôle d'accès publiée à nouveau, une entrée externe est supprimée dans les deux espaces.",
         "NO_SOURCE_ACE_PROP": "Supprime l'entrée de contrôle d'accès. Une entrée standard supprimée dans l'espace default voit sa liste de contrôle d'accès publiée à nouveau, une entrée externe est supprimée dans les deux espaces.",
@@ -205,7 +205,7 @@
       "LockSanityCheck": {
         "INCONSISTENT_LOCK": "Déverrouille le nœud et supprime ses propriétés de verrou. Une suppression en attente du nœud est annulée.",
         "DELETION_LOCK_ON_I18N": "Supprime le verrou de suppression du nœud de traduction.",
-        "LOCK_OF_UNKNOWN_PROCESS": "Libère le verrou du processus de workflow qui n'existe plus, comme le fait le workflow à sa fin. Le nœud est déverrouillé une fois qu'aucun autre verrou ne reste.",
+        "LOCK_OF_UNKNOWN_PROCESS": "Libère le verrou du processus de workflow qui n'existe plus, comme le fait le workflow à sa fin. Le nœud est déverrouillé une fois qu'aucun autre verrou ne reste. Un type de verrou resté sur un nœud qu'aucun verrou ne tient plus est retiré, avec le jeton du verrou.",
         "LOCK_PROPERTIES_IN_LIVE": "Supprime les propriétés j:lockTypes et j:locktoken du nœud live, qui n'est pas verrouillé."
       },
       "MarkForDeletionCheck": {

@@ -81,7 +81,7 @@ If the principal exists, check if it is defined at site level, and if so, if its
 
 **Warning**: if the principal comes from an external source, such as a LDAP, it might be only temporarily missing, because of a connectivity issue. In such case, the error is a false positive, and must not be fixed.
 
-**Fix**: removes the roles granted to this principal on the node. Fixed in the `default` workspace only: the change is not published, publish the node, or its ACL, to clean the `live` workspace.
+**Fix**: removes the roles granted to this principal on the node, then publishes the node's access control list when it was the same in both workspaces, which cleans the `live` workspace too. An access control list which held other unpublished changes is left to its publication.
 
 #### Missing or invalid type
 
@@ -617,7 +617,7 @@ locks: the node can't be edited anymore, and nothing tells that a workflow holds
 This error is raised in the `default` workspace when the process of a lock type is unknown to the workflow service. The details of the error tell the lock type and the identifier of the process. Nothing is reported when the workflow service is not available, or when the process can't be read.
 
 **Fix**: releases the lock of the workflow process which does not exist anymore, as the workflow does when it ends: its lock type is removed, and the node is
-unlocked once no other lock remains.
+unlocked once no other lock remains. A lock type left on a node which no lock holds anymore is removed, with the token of the lock once no type remains.
 
 #### Lock properties in the live workspace
 
