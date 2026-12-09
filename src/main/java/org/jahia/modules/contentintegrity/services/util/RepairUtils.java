@@ -130,6 +130,29 @@ public final class RepairUtils {
     }
 
     /**
+     * Removes one value of a multiple property at the Jackrabbit level, then saves. The property is removed when its
+     * last value goes.
+     *
+     * @return false if the node has no such property, or the property holds no such value
+     */
+    public static boolean removePropertyValueRaw(JCRNodeWrapper node, String propertyName, String value) throws RepositoryException {
+        final Node realNode = node.getRealNode();
+        if (!realNode.hasProperty(propertyName)) return false;
+        final Property property = realNode.getProperty(propertyName);
+        final Value[] values = property.getValues();
+        final List<Value> kept = new ArrayList<>(values.length);
+        for (Value v : values) {
+            if (!StringUtils.equals(v.getString(), value)) kept.add(v);
+        }
+        if (kept.size() == values.length) return false;
+        if (kept.isEmpty()) return removePropertyRaw(node, propertyName);
+        property.setValue(kept.toArray(new Value[0]));
+        realNode.getSession().save();
+        node.getSession().refresh(false);
+        return true;
+    }
+
+    /**
      * Removes a mixin at the Jackrabbit level, then saves. Jackrabbit refuses to remove a mixin whose type is not
      * registered anymore, since it is not part of the effective type of the node: the node state is updated the way
      * Jackrabbit's RemoveMixinOperation does it, without resolving the type.
