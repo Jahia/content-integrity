@@ -17,6 +17,8 @@ import org.jahia.modules.contentintegrity.services.Utils;
 import org.jahia.modules.graphql.provider.dxm.BaseGqlClientException;
 import org.jahia.modules.graphql.provider.dxm.node.GqlJcrWrongInputException;
 import org.jahia.modules.graphql.provider.dxm.util.GqlUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.jcr.RepositoryException;
 import java.util.ArrayList;
@@ -31,6 +33,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public class GqlScanResults {
+
+    private static final Logger logger = LoggerFactory.getLogger(GqlScanResults.class);
 
     private static final int MAX_PAGE_SIZE = 100;
     private static final String FIX_STATUS = "fixStatus";
@@ -240,7 +244,7 @@ public class GqlScanResults {
             }
         } finally {
             // The outcome of the fixes is stored with the results, in the JCR, including the one of the errors fixed before a failure
-            if (result.getFixed() > 0 || result.getFailed() > 0) service.saveFixedErrors(results);
+            if (result.getFixed() > 0 || result.getFailed() > 0 || result.getSkipped() > 0) service.saveFixedErrors(results);
         }
         return result;
     }
@@ -252,6 +256,8 @@ public class GqlScanResults {
         }
         final GqlFixAllErrorsResult.SkipReason skipReason = getSkipReason(error);
         if (skipReason != null) {
+            // Stored with the results, so that the skipped errors can be told from the ones which were never fixed
+            error.setFixSkipReason(skipReason.name());
             result.addSkipped(skipReason);
             return;
         }
@@ -270,7 +276,14 @@ public class GqlScanResults {
      */
     private GqlFixAllErrorsResult.SkipReason getSkipReason(ContentIntegrityError error) {
         if (service.isFixable(error)) {
-            return service.getFixValuesDefinition(error) == null ? null : GqlFixAllErrorsResult.SkipReason.TAKES_VALUES;
+            try {
+                return service.getFixValuesDefinition(error) == null ? null : GqlFixAllErrorsResult.SkipReason.TAKES_VALUES;
+            } catch (RepositoryException e) {
+                // The values of the fix cannot be read, for example on a translation which is not published anymore:
+                // the fix would fail the same way, the error is skipped instead of being launched into a failure
+                logger.debug("Impossible to read the values which fix the error {}", error.getErrorID(), e);
+                return GqlFixAllErrorsResult.SkipReason.UNREADABLE_TARGET;
+            }
         }
         final ContentIntegrityCheck check = service.getContentIntegrityCheck(error.getIntegrityCheckID());
         if (!(check instanceof ContentIntegrityCheck.SupportsIntegrityErrorFix) || !((ContentIntegrityCheck.SupportsIntegrityErrorFix) check).isFixable(error)) {

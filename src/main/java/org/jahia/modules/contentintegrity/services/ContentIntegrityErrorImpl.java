@@ -56,6 +56,7 @@ public class ContentIntegrityErrorImpl implements ContentIntegrityError {
     private boolean fixed = false;
     private boolean fixFailed = false;
     private String fixFailureMessage;
+    private String fixSkipReason;
 
     private ContentIntegrityErrorImpl(String path, String uuid, String primaryType, String mixins, String workspace,
                                       String locale, ContentIntegrityErrorType errorType, String constraintMessage,
@@ -162,7 +163,10 @@ public class ContentIntegrityErrorImpl implements ContentIntegrityError {
     @Override
     public void setFixed(boolean fixed) {
         this.fixed = fixed;
-        if (fixed) setFixFailed(false);
+        if (fixed) {
+            setFixFailed(false);
+            setFixSkipReason(null);
+        }
     }
 
     @Override
@@ -184,6 +188,16 @@ public class ContentIntegrityErrorImpl implements ContentIntegrityError {
     @Override
     public void setFixFailureMessage(String message) {
         fixFailureMessage = message;
+    }
+
+    @Override
+    public String getFixSkipReason() {
+        return fixSkipReason;
+    }
+
+    @Override
+    public void setFixSkipReason(String reason) {
+        fixSkipReason = reason;
     }
 
     @Override

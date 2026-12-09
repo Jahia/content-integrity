@@ -610,16 +610,11 @@ public class ContentIntegrityServiceImpl implements ContentIntegrityService {
     }
 
     @Override
-    public FixValuesDefinition getFixValuesDefinition(ContentIntegrityError error) {
+    public FixValuesDefinition getFixValuesDefinition(ContentIntegrityError error) throws RepositoryException {
         final ContentIntegrityCheck integrityCheck = getContentIntegrityCheck(error.getIntegrityCheckID());
         if (!(integrityCheck instanceof ContentIntegrityCheck.SupportsIntegrityErrorFixWithValues) || !isFixable(error)) return null;
         final ContentIntegrityCheck.SupportsIntegrityErrorFixWithValues check = (ContentIntegrityCheck.SupportsIntegrityErrorFixWithValues) integrityCheck;
-        try {
-            return check.getFixValuesDefinition(getErrorNode(error), error);
-        } catch (RepositoryException e) {
-            logger.error(String.format("Impossible to describe the values to fix the error %s", error.toJSON()), e);
-            return null;
-        }
+        return check.getFixValuesDefinition(getErrorNode(error), error);
     }
 
     private JCRNodeWrapper getErrorNode(ContentIntegrityError error) throws RepositoryException {
@@ -701,6 +696,12 @@ public class ContentIntegrityServiceImpl implements ContentIntegrityService {
             final Set<String> failedErrors = ResultsStore.loadFailedErrors(id);
             loaded.getErrors().stream().filter(e -> !e.isFixed() && fixedErrors.contains(e.getErrorID())).forEach(e -> e.setFixed(true));
             loaded.getErrors().stream().filter(e -> !e.isFixed() && failedErrors.contains(e.getErrorID())).forEach(e -> e.setFixFailed(true));
+            final Map<String, Set<String>> skippedErrors = ResultsStore.loadSkippedErrors(id);
+            loaded.getErrors().stream()
+                    .filter(e -> !e.isFixed() && !e.isFixFailed())
+                    .forEach(e -> skippedErrors.forEach((reason, ids) -> {
+                        if (ids.contains(e.getErrorID())) e.setFixSkipReason(reason);
+                    }));
             return loaded;
         }
         final ContentIntegrityResults results = ResultsStore.load(id);
