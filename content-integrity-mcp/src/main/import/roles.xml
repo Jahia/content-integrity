@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- server-administrator also holds mcp, which mcp-server grants it, and the permissions of content-integrity -->
+<roles jcr:primaryType="jnt:roles"
+       xmlns:jcr="http://www.jcp.org/jcr/1.0"
+       xmlns:j="http://www.jahia.org/jahia/1.0"
+       xmlns:jnt="http://www.jahia.org/jahia/nt/1.0">
+    <server-administrator jcr:primaryType="jnt:role" j:permissionNames="contentIntegrityMcp contentIntegrityMcpFix"/>
+</roles>
