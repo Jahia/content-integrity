@@ -11,6 +11,7 @@ import org.jahia.modules.contentintegrity.api.ContentIntegrityService;
 import org.jahia.modules.contentintegrity.services.Utils;
 import org.jahia.modules.graphql.provider.dxm.BaseGqlClientException;
 import org.jahia.modules.graphql.provider.dxm.DataFetchingException;
+import org.osgi.framework.FrameworkUtil;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
 import org.slf4j.Logger;
@@ -65,9 +66,10 @@ public class GqlIntegrityService {
 
     @GraphQLField
     @GraphQLName("moduleVersion")
-    @GraphQLDescription("The name and the version of the content-integrity module, as the report of each scan records them")
+    @GraphQLDescription("The version of the content-integrity module")
     public String getModuleVersion() {
-        return Utils.getContentIntegrityVersion();
+        return (String) FrameworkUtil.getBundle(GqlIntegrityService.class).getHeaders()
+                .get(Constants.MANIFEST_HEADER_CONTENT_INTEGRITY_VERSION);
     }
 
     @GraphQLField

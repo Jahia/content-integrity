@@ -1,7 +1,7 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {useQuery} from '@apollo/client';
 import {useTranslation} from 'react-i18next';
-import {Add, Button, Cancel, Header, Reload, Typography} from '@jahia/moonstone';
+import {Add, Button, Cancel, Chip, Header, Reload, Typography} from '@jahia/moonstone';
 import {PageLayout} from './common/PageLayout';
 import {NewScanDialog} from './scan/NewScanDialog';
 import {CurrentScanCard} from './scan/CurrentScanCard';
@@ -49,7 +49,7 @@ export const ContentIntegrityAdmin = () => {
         <PageLayout
             header={(
                 <Header title={t('label.settings.title')}
-                        description={moduleVersion}
+                        status={moduleVersion && <Chip label={moduleVersion}/>}
                         contentType={t('label.contentIntegrity.description')}
                         mainActions={(
                             <>
