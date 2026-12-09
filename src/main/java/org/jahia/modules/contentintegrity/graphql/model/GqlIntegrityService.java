@@ -64,6 +64,13 @@ public class GqlIntegrityService {
     }
 
     @GraphQLField
+    @GraphQLName("moduleVersion")
+    @GraphQLDescription("The name and the version of the content-integrity module, as the report of each scan records them")
+    public String getModuleVersion() {
+        return Utils.getContentIntegrityVersion();
+    }
+
+    @GraphQLField
     @GraphQLName("integrityCheckById")
     @GraphQLDescription("Returns the check specified by its ID")
     public GqlIntegrityCheck getIntegrityCheckById(@GraphQLName("id") @GraphQLDescription("ID of the check") String id) {

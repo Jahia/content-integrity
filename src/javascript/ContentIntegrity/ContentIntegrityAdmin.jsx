@@ -1,4 +1,5 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
+import {useQuery} from '@apollo/client';
 import {useTranslation} from 'react-i18next';
 import {Add, Button, Cancel, Header, Reload, Typography} from '@jahia/moonstone';
 import {PageLayout} from './common/PageLayout';
@@ -6,6 +7,7 @@ import {NewScanDialog} from './scan/NewScanDialog';
 import {CurrentScanCard} from './scan/CurrentScanCard';
 import {RUNNING, useScanExecution} from './scan/useScanExecution';
 import {ResultsPanel} from './results/ResultsPanel';
+import {GET_MODULE_VERSION} from './ContentIntegrity.gql';
 import styles from './ContentIntegrity.scss';
 
 /*
@@ -14,6 +16,8 @@ import styles from './ContentIntegrity.scss';
  */
 export const ContentIntegrityAdmin = () => {
     const {t} = useTranslation('content-integrity');
+    const {data} = useQuery(GET_MODULE_VERSION);
+    const moduleVersion = data?.integrity?.moduleVersion;
     const {execution, isRunning, isStarting, isStopping, error, start, stop} = useScanExecution();
     const [isDialogOpen, setDialogOpen] = useState(false);
     const [requestedResultsId, setRequestedResultsId] = useState(null);
@@ -45,6 +49,7 @@ export const ContentIntegrityAdmin = () => {
         <PageLayout
             header={(
                 <Header title={t('label.settings.title')}
+                        description={moduleVersion}
                         contentType={t('label.contentIntegrity.description')}
                         mainActions={(
                             <>
