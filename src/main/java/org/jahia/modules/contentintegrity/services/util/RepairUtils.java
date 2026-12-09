@@ -25,6 +25,7 @@ import org.jahia.utils.LanguageCodeConverters;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.jcr.ItemNotFoundException;
 import javax.jcr.Node;
 import javax.jcr.Property;
 import javax.jcr.RepositoryException;
@@ -35,6 +36,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -74,13 +76,21 @@ public final class RepairUtils {
 
     /**
      * Returns the node to repair. An error raised on a translation node is linked to its parent node, with the
-     * locale of the translation: in this case, the translation node is returned.
+     * locale of the translation: in this case, the translation node is returned. In live, the regular API hides a
+     * translation which is not published anymore (j:published=false), while the scan saw it through its raw
+     * traversal: the translation node is then read the same way, and wrapped back.
      */
     public static JCRNodeWrapper getErrorTarget(JCRNodeWrapper node, ContentIntegrityError error) throws RepositoryException {
         final String locale = error.getLocale();
         if (StringUtils.isBlank(locale) || node.isNodeType(Constants.JAHIANT_TRANSLATION)) return node;
-        final Node i18n = node.getI18N(LanguageCodeConverters.languageCodeToLocale(locale));
-        return i18n instanceof JCRNodeWrapper ? (JCRNodeWrapper) i18n : node.getSession().getNodeByIdentifier(i18n.getIdentifier());
+        final Locale language = LanguageCodeConverters.languageCodeToLocale(locale);
+        try {
+            final Node i18n = node.getI18N(language);
+            return i18n instanceof JCRNodeWrapper ? (JCRNodeWrapper) i18n : node.getSession().getNodeByIdentifier(i18n.getIdentifier());
+        } catch (ItemNotFoundException e) {
+            final Node translation = node.getRealNode().getNode(Constants.TRANSLATION_NODE_PREFIX + language);
+            return node.getSession().getNodeByIdentifier(translation.getIdentifier());
+        }
     }
 
     /**
