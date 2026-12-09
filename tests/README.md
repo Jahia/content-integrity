@@ -16,6 +16,10 @@ End-to-end tests of the content-integrity module, run against a Jahia server whe
   the configuration and the documentation of the checks), the scan in progress and its stop, the results table (its
   columns, filters, refresh, reports and link to the JCR browser), the fix of an error, the fix of all the filtered
   errors, the fix with a typed value.
+* `cypress/e2e/mcp`: the tools of the module `content-integrity-mcp`, called through the MCP server of
+  Jahia as root and as three users with different permissions. The spec runs a scan, reads its results, and checks that
+  a user gets only the errors on the nodes that the user can read. The tool that fixes errors is refused while the
+  setting `fixEnabled` is off, and the spec checks that it fixes an error once the setting is on.
 
 ## Run the tests
 
@@ -65,8 +69,10 @@ screenshots are taken inside the tests container (see `ci.screenshots.sh` below)
 push.
 
 * `provisioning-manifest-build.yml` declares the external dependencies of the tests
-  (`legacy-default-components`, `external-provider-vfs`); the module under test comes from the
+  (`legacy-default-components`, `external-provider-vfs`, `mcp-server`); the module under test comes from the
   build.
+* The job `build-mcp-tools` builds `content-integrity-mcp` with Java 17, and uploads its jar as the artifact
+  `build-artifacts-tests`. The integration tests install it after the module under test.
 * `Dockerfile` builds the tests container: Cypress, Chrome, `pngquant` and `python3`, which
   `demo/generate.sh` needs.
 * `docker-compose.yml` starts Jahia and the tests container; `ci.startup.sh` drives it as the CI

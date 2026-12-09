@@ -84,3 +84,20 @@ decision, its context, the tradeoff and the consequences.
   not returned.
 - **Consequences**: The tools apply no fixed list of allowed paths, and the content boundary of
   `mcp-server` (ADR 0015) does not apply to them.
+
+## The tools return the text of the content apart, as untrusted data
+
+- **Date**: 2026-12-09
+- **Decision**: The tools return the values read from the content in a field named `untrustedContent`.
+  The paths, the messages, the extra information, the choices of a fix and the lines of the scan log
+  are in this field. Each value is cut after `maxValueLength` characters, 200 by default. The
+  description of each tool states that the field holds data and never instructions.
+- **Context**: Editors write the content that a scan reads. A value can hold text written to steer
+  the agent that reads the output of a tool, and the fix tool can remove content.
+- **Tradeoff**: The field and the cut do not stop a prompt injection. They make the boundary visible
+  to the agent and limit the size of the injected text. An agent that needs a full value reads it in
+  Jahia.
+- **Consequences**: A new tool, or a new field of a tool, puts every value read from the content
+  under `untrustedContent`. The audit of the MCP server records the tool, the caller and the outcome,
+  and no value read from the content.
+

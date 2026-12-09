@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "resultsId": {
+      "type": "string",
+      "description": "The identifier of stored results, from integrity.results.list or integrity.scan.status. When missing, the latest results of a scan which is over"
+    },
+    "filters": {
+      "type": "object",
+      "description": "Keeps the errors whose value in each column is the given one",
+      "properties": {
+        "checkName": {"type": "string", "description": "The name of a check, such as ReferencesSanityCheck"},
+        "errorType": {"type": "string", "description": "The type of error, such as BROKEN_REF"},
+        "workspace": {"type": "string", "enum": ["default", "live"]},
+        "site": {"type": "string", "description": "The key of a site"},
+        "nodePrimaryType": {"type": "string"},
+        "locale": {"type": "string"},
+        "importError": {"type": "string", "enum": ["true", "false"], "description": "true for the errors which block an XML import"},
+        "fixStatus": {"type": "string", "enum": ["fixed", "notFixed", "skipped"]}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

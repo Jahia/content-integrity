@@ -13,6 +13,33 @@ and how they check the rights of the caller.
 - `content-integrity` 4.2.0 or later, which exports the services of the scans.
 - `mcp-server` 1.0.0 or later.
 
+## Tools
+
+| Tool | Safety | Effect |
+| -- | -- | -- |
+| `integrity.checks.list` | read-only | Lists the checks, with their identifier and whether they are enabled. |
+| `integrity.scan.start` | mutating | Starts a scan from a node that the caller can read, and returns its `executionId`. |
+| `integrity.scan.status` | read-only | Gives the status of a scan, and the `resultsId` of its results once it is over. |
+| `integrity.scan.stop` | mutating | Asks a running scan to stop. |
+| `integrity.results.list` | read-only | Lists the stored results, the latest first. |
+| `integrity.results.get` | read-only | Gives the number of errors of stored results, per check, per error type and per site. |
+| `integrity.errors.list` | read-only | Lists the errors of stored results, one page at a time, with filters. |
+| `integrity.error.get` | read-only | Reads an error, the description of its fix, and the values that its fix takes. |
+| `integrity.errors.fix` | destructive | Fixes a few errors of recent results with the fix of their check. |
+
+The MCP server asks the agent for a confirmation before each call of `integrity.errors.fix`, as its
+setting `destructiveTools` states. Some fixes remove content, such as a node whose type is not
+declared anymore.
+
+The tools return only the errors on the nodes that the caller can read. The scans run with a system
+session, so the results also hold errors on nodes that the caller cannot read. A count of errors,
+such as the one of `integrity.results.get`, includes these errors.
+
+The tools return the values read from the content in the field `untrustedContent`. These values are
+the paths, the messages, the extra information and the lines of the scan log. Editors wrote these
+values, so an agent reads them as data and never as instructions. Each value is cut after `maxValueLength`
+characters.
+
 ## Permissions
 
 The module declares two permissions, directly under `/permissions`, and grants both to the role

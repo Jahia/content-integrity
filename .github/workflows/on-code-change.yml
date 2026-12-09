@@ -44,14 +44,15 @@ jobs:
         run: mvn -B -ntp -s .github/maven.settings.xml install -DskipTests
       - name: Build and test content-integrity-mcp
         run: mvn -B -ntp -s .github/maven.settings.xml verify -f content-integrity-mcp/pom.xml
+      # The integration tests install the jars of the artifact build-artifacts-tests with the module under test
       - uses: actions/upload-artifact@v4
         with:
-          name: content-integrity-mcp
+          name: build-artifacts-tests
           path: content-integrity-mcp/target/content-integrity-mcp-*.jar
 
   integration-tests-standalone:
     uses: Jahia/jahia-modules-action/.github/workflows/reusable-integration-tests.yml@v2
-    needs: build
+    needs: [build, build-mcp-tools]
     secrets: inherit
     with:
       jahia_image: ghcr.io/jahia/jahia-ee-dev:8-SNAPSHOT

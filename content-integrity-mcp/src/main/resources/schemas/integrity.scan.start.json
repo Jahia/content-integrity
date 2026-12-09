@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "path": {"type": "string", "description": "The path of the node the scan starts from, such as /sites/mysite. The root node / scans the whole repository, which can take hours"},
+    "workspace": {"type": "string", "enum": ["EDIT", "LIVE", "BOTH"], "description": "EDIT scans the default workspace, LIVE the live one, BOTH one after the other. EDIT by default"},
+    "checks": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "The identifiers of the checks to run, from integrity.checks.list. All the enabled checks by default"},
+    "excludedPaths": {"type": "array", "items": {"type": "string"}, "description": "The paths of the subtrees to skip"},
+    "skipMountPoints": {"type": "boolean", "description": "true to skip the nodes of the mount points, false by default"}
+  },
+  "required": ["path"],
+  "additionalProperties": false
+}
