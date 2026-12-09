@@ -184,6 +184,7 @@ export const GET_SCAN_RESULTS = gql`
                     importError
                     fixed
                     fixFailed
+                    fixSkipReason
                     fixable
                     fixWithValues
                 }
@@ -219,6 +220,7 @@ export const GET_NODE_ERRORS = gql`
                     importError
                     fixed
                     fixFailed
+                    fixSkipReason
                     fixable
                     virtualNode
                     nodeExists
