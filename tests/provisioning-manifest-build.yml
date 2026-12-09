@@ -17,3 +17,10 @@
   - 'mvn:org.jahia.modules/external-provider-vfs/4.10.0'
   autoStart: true
   uninstallPreviousVersion: true
+
+# The MCP server of Jahia, for the tests of the tools of content-integrity-mcp (tests/cypress/e2e/mcp). The module
+# content-integrity-mcp comes from the build artifacts, as the module under test.
+- installBundle:
+  - 'mvn:org.jahia.modules/mcp-server/1.0.0-SNAPSHOT'
+  autoStart: true
+  uninstallPreviousVersion: true

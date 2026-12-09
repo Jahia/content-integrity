@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The number of results to return, the latest first. At most the maxPageSize setting, 50 by default"
+    }
+  },
+  "additionalProperties": false
+}

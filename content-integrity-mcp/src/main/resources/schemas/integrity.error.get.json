@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "resultsId": {
+      "type": "string",
+      "description": "The identifier of stored results, from integrity.results.list or integrity.scan.status. When missing, the latest results of a scan which is over"
+    },
+    "errorId": {"type": "string", "description": "The identifier of the error, from integrity.errors.list"}
+  },
+  "required": ["errorId"],
+  "additionalProperties": false
+}
