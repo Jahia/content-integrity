@@ -48,9 +48,9 @@ public interface ContentIntegrityError {
      * @return why the fix of all the errors has skipped the error, null if it was not skipped. Kept with the stored
      * results, so that the errors skipped can be told from the ones which were never fixed
      */
-    String getFixSkipReason();
+    FixSkipReason getFixSkipReason();
 
-    void setFixSkipReason(String reason);
+    void setFixSkipReason(FixSkipReason reason);
 
     /**
      * @return why the last fix of the error has failed, when it raised an exception, null otherwise. Not stored with the

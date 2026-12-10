@@ -16,7 +16,8 @@ export const GET_CHECKS = gql`
     }
 `;
 
-// The name and the version of the module, displayed in the header of the administration panel
+// The version of the module, displayed in the chip of the header of the administration panel, whose name comes
+// from the translations
 export const GET_MODULE_VERSION = gql`
     query ContentIntegrityModuleVersion {
         integrity: contentIntegrity {

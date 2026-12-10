@@ -10,6 +10,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityCheck;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
+import org.jahia.modules.contentintegrity.api.FixSkipReason;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityService;
 import org.jahia.modules.contentintegrity.services.ContentIntegrityResults;
@@ -254,10 +255,10 @@ public class GqlScanResults {
             result.addAlreadyFixed();
             return;
         }
-        final GqlFixAllErrorsResult.SkipReason skipReason = getSkipReason(error);
+        final FixSkipReason skipReason = getSkipReason(error);
         if (skipReason != null) {
             // Stored with the results, so that the skipped errors can be told from the ones which were never fixed
-            error.setFixSkipReason(skipReason.name());
+            error.setFixSkipReason(skipReason);
             result.addSkipped(skipReason);
             return;
         }
@@ -274,22 +275,22 @@ public class GqlScanResults {
      * Why the fix of all the errors skips an error, null if it fixes it. An error whose fix takes values is fixed with values
      * chosen by an administrator. A fix can remove the node of another error of the list, which is then skipped.
      */
-    private GqlFixAllErrorsResult.SkipReason getSkipReason(ContentIntegrityError error) {
+    private FixSkipReason getSkipReason(ContentIntegrityError error) {
         if (service.isFixable(error)) {
             try {
-                return service.getFixValuesDefinition(error) == null ? null : GqlFixAllErrorsResult.SkipReason.TAKES_VALUES;
+                return service.getFixValuesDefinition(error) == null ? null : FixSkipReason.TAKES_VALUES;
             } catch (RepositoryException e) {
                 // The values of the fix cannot be read, for example on a translation which is not published anymore:
                 // the fix would fail the same way, the error is skipped instead of being launched into a failure
                 logger.debug("Impossible to read the values which fix the error {}", error.getErrorID(), e);
-                return GqlFixAllErrorsResult.SkipReason.UNREADABLE_TARGET;
+                return FixSkipReason.UNREADABLE_TARGET;
             }
         }
         final ContentIntegrityCheck check = service.getContentIntegrityCheck(error.getIntegrityCheckID());
         if (!(check instanceof ContentIntegrityCheck.SupportsIntegrityErrorFix) || !((ContentIntegrityCheck.SupportsIntegrityErrorFix) check).isFixable(error)) {
-            return GqlFixAllErrorsResult.SkipReason.NO_FIX;
+            return FixSkipReason.NO_FIX;
         }
-        return Utils.isOnVirtualNode(error) ? GqlFixAllErrorsResult.SkipReason.VIRTUAL_NODE : GqlFixAllErrorsResult.SkipReason.NODE_NOT_FOUND;
+        return Utils.isOnVirtualNode(error) ? FixSkipReason.VIRTUAL_NODE : FixSkipReason.NODE_NOT_FOUND;
     }
 
     private static void checkFixPermission() {

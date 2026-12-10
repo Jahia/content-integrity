@@ -154,6 +154,7 @@
       "failed": "Not fixed",
       "failedHelper": "The fix of the check has not fixed this error. It needs to be fixed by hand.",
       "skippedHelper": "Skipped by the fix of all the errors: {{reason}}.",
+      "skipped": "Skipped",
       "fixCount": "Fix {{count}} errors",
       "nodeHelper": "Fix the errors of the node together: their values are saved at once",
       "linkedHelper": "The values of these errors are saved at once: the node is saved only once all its mandatory properties are set.",
@@ -205,7 +206,7 @@
       "LockSanityCheck": {
         "INCONSISTENT_LOCK": "Unlocks the node and removes its lock properties. A pending deletion of the node is canceled.",
         "DELETION_LOCK_ON_I18N": "Removes the deletion lock of the translation node.",
-        "LOCK_OF_UNKNOWN_PROCESS": "Releases the lock of the workflow process which does not exist anymore, as the workflow does when it ends. The node is unlocked once no other lock remains. A lock type left on a node which no lock holds anymore is removed, with the token of the lock.",
+        "LOCK_OF_UNKNOWN_PROCESS": "Releases the lock of the workflow process which does not exist anymore, as the workflow does when it ends. The node is unlocked once no other lock remains. A lock type left on a node which no lock holds anymore is removed, and the token of the lock goes with it once no type remains.",
         "LOCK_PROPERTIES_IN_LIVE": "Removes the properties j:lockTypes and j:locktoken from the live node, which is not locked."
       },
       "MarkForDeletionCheck": {

@@ -21,7 +21,7 @@ export const FixStatus = ({error, state}) => {
     if (error.fixSkipReason && !state) {
         return (
             <span title={t('label.fix.skippedHelper', {reason: error.fixSkipReason})}>
-                <Chip label={t('label.fixStatus.skipped')} color="accent"/>
+                <Chip label={t('label.fix.skipped')} color="accent"/>
             </span>
         );
     }
