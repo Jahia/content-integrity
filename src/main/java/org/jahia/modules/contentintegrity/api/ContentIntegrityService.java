@@ -61,8 +61,10 @@ public interface ContentIntegrityService {
     /**
      * @return the description of the values to provide to fix the error, null if it is not fixable or if its fix doesn't take
      * values. Reads the node of the error
+     * @throws RepositoryException when the node of the error, or its translation, cannot be read: the caller decides
+     * then what to do with the error, since its fix would fail the same way
      */
-    FixValuesDefinition getFixValuesDefinition(ContentIntegrityError error);
+    FixValuesDefinition getFixValuesDefinition(ContentIntegrityError error) throws RepositoryException;
 
     ContentIntegrityCheck getContentIntegrityCheck(String id);
 

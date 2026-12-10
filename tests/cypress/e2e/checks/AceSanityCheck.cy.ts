@@ -373,3 +373,33 @@ describe('AceSanityCheck', () => {
         });
     });
 });
+
+/**
+ * The fix of INVALID_PRINCIPAL publishes the ACL of the node: the published copies of the roles of the invalid
+ * principal are corrected too, which a fix of the default workspace alone would leave in live.
+ */
+describe('Fix of INVALID_PRINCIPAL on a published node', () => {
+    const SITE = 'ciAceCheckPublished';
+    const NODE = `/sites/${SITE}/contents/ace-invalid-principal-published`;
+    const ACE = `${NODE}/j:acl/GRANT_u_ci-user-published-which-does-not-exist`;
+
+    before(() => {
+        createTestSite(SITE);
+        runFixture('checks/AceSanityCheck-invalid-principal-published.groovy', {SITEKEY: SITE});
+    });
+
+    after(() => deleteTestSite(SITE));
+
+    it('reports the invalid principal in both workspaces, and publishes the ACL with its fix', () => {
+        // The corrupted ACL was published: live holds the invalid principal as default does
+        scan(NODE, CHECKS, 'LIVE').then(results => expectError(results, 'INVALID_PRINCIPAL', ACE));
+
+        scan(NODE, CHECKS).then(results => {
+            fixError(results.resultsId, expectError(results, 'INVALID_PRINCIPAL', ACE).id).then(result =>
+                expect(result.fixed, result.message).to.be.true);
+        });
+        scan(NODE, CHECKS).then(results => expectNoError(results, 'INVALID_PRINCIPAL', ACE));
+        // The fix removed the roles in live too, through the publication of the ACL
+        scan(NODE, CHECKS, 'LIVE').then(results => expectNoError(results, 'INVALID_PRINCIPAL', ACE));
+    });
+});

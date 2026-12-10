@@ -11,6 +11,7 @@ import org.jahia.modules.contentintegrity.api.ContentIntegrityService;
 import org.jahia.modules.contentintegrity.services.Utils;
 import org.jahia.modules.graphql.provider.dxm.BaseGqlClientException;
 import org.jahia.modules.graphql.provider.dxm.DataFetchingException;
+import org.osgi.framework.FrameworkUtil;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
 import org.slf4j.Logger;
@@ -61,6 +62,14 @@ public class GqlIntegrityService {
     @GraphQLDescription("True if the current user may delete the results of the scans, with the permission adminContentIntegrityDelete")
     public boolean canDeleteResults() {
         return Utils.canDeleteResults();
+    }
+
+    @GraphQLField
+    @GraphQLName("moduleVersion")
+    @GraphQLDescription("The version of the content-integrity module")
+    public String getModuleVersion() {
+        return (String) FrameworkUtil.getBundle(GqlIntegrityService.class).getHeaders()
+                .get(Constants.MANIFEST_HEADER_CONTENT_INTEGRITY_VERSION);
     }
 
     @GraphQLField
@@ -168,7 +177,8 @@ public class GqlIntegrityService {
     }
 
     @GraphQLField
-    public GqlScanResults getScanResultsDetails(@GraphQLName("id") String id, @GraphQLName("filters") Collection<String> filters) {
+    public GqlScanResults getScanResultsDetails(@GraphQLName("id") String id,
+                                                @GraphQLName("filters") @GraphQLDescription(GqlScanResults.FILTERS_DESCRIPTION) Collection<String> filters) {
         final GqlScanResults results = new GqlScanResults(service, id, filters);
         return results.isValid() ? results : null;
     }

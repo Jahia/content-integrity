@@ -17,8 +17,10 @@ export type IntegrityError = {
     locale: string;
     message: string;
     fixed: boolean;
+    fixFailed: boolean;
     fixable: boolean;
     fixWithValues: boolean;
+    fixSkipReason: string | null;
     extraInfos: { label: string; value: string }[];
 };
 
@@ -37,7 +39,7 @@ export type PathMatcher = string | RegExp;
 const SCAN_POLLING_INTERVAL = 500;
 const SCAN_POLLING_ATTEMPTS = 240;
 
-const ERROR_FIELDS = 'id checkName errorType workspace nodePath nodeId locale message fixed fixable fixWithValues extraInfos { label value }';
+const ERROR_FIELDS = 'id checkName errorType workspace nodePath nodeId locale message fixed fixFailed fixable fixWithValues fixSkipReason extraInfos { label value }';
 
 export type User = { username: string; password: string };
 

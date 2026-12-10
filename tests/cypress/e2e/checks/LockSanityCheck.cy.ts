@@ -1,4 +1,4 @@
-import {createTestSite, deleteTestSite, expectError, expectExtraInfo, expectNoError, fixAndVerify, graphql, runFixture, scan, ScanResults} from '../../support/integrity';
+import {createTestSite, deleteTestSite, expectError, expectExtraInfo, expectNoError, fixAndVerify, fixError, graphql, runFixture, scan, ScanResults} from '../../support/integrity';
 
 const SITE = 'ciLockCheck';
 const ROOT = `/sites/${SITE}/contents/locks`;
@@ -66,6 +66,10 @@ describe('LockSanityCheck on the locks of the workflows', () => {
         expectExtraInfo(expectError(results, 'LOCK_OF_UNKNOWN_PROCESS', `${LOCKS}/custom-lock-of-unknown-process`), 'lock-type', ' process-999999996 :custom');
     });
 
+    it('detects LOCK_OF_UNKNOWN_PROCESS on a node whose jcr lock was lost', () => {
+        expectExtraInfo(expectError(inWorkspace('default')(results), 'LOCK_OF_UNKNOWN_PROCESS', `${LOCKS}/lost-lock`), 'lock-type', ' publication-process-999999995 :validation');
+    });
+
     it('detects LOCK_PROPERTIES_IN_LIVE on the nodes published for the first time while a workflow locks them', () => {
         const live = inWorkspace('live')(results);
         // The workflow has ended: the node is unlocked in default, but its lock properties stay in live
@@ -93,6 +97,26 @@ describe('LockSanityCheck on the locks of the workflows', () => {
         });
         graphql('query($p: String!) { jcr { nodeByPath(path: $p) { lockTypes: property(name: "j:lockTypes") { values } } } }', {p: `${LOCKS}/unknown-process`})
             .its('jcr.nodeByPath.lockTypes').should('be.null');
+    });
+
+    it('fixes LOCK_OF_UNKNOWN_PROCESS on a node whose jcr lock was lost', () => {
+        fixAndVerify(LOCKS, CHECKS, 'EDIT', 'LOCK_OF_UNKNOWN_PROCESS', `${LOCKS}/lost-lock`);
+        // The type of the lost process, and the token with it, are removed although the node holds no JCR lock
+        graphql('query($p: String!) { jcr { nodeByPath(path: $p) { lockTypes: property(name: "j:lockTypes") { values } token: property(name: "j:locktoken") { value } } } }', {p: `${LOCKS}/lost-lock`})
+            .its('jcr.nodeByPath').should('deep.equal', {lockTypes: null, token: null});
+    });
+
+    it('keeps the token of a lost lock whose type has gone since the scan', () => {
+        const node = `${LOCKS}/lost-lock-type-removed`;
+        scan(LOCKS, CHECKS).then(r => {
+            const error = expectError(r, 'LOCK_OF_UNKNOWN_PROCESS', node);
+            // The type goes after the scan: the fix finds no type to remove, and leaves the token, which goes only
+            // once the removal of a type leaves none
+            runFixture('checks/LockSanityCheck-remove-lock-type.groovy', {NODEPATH: node});
+            fixError(r.resultsId, error.id).then(result => expect(result.fixed, result.message).to.be.true);
+        });
+        graphql('query($p: String!) { jcr { nodeByPath(path: $p) { token: property(name: "j:locktoken") { value } } } }', {p: node})
+            .its('jcr.nodeByPath.token.value').should('equal', 'token-of-another-lost-process');
     });
 
     it('fixes LOCK_PROPERTIES_IN_LIVE by removing the lock properties of the live node', () => {

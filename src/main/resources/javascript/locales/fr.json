@@ -1,7 +1,8 @@
 {
   "label": {
     "settings": {
-      "title": "Intégrité du contenu"
+      "title": "Intégrité du contenu",
+      "unknownVersion": "Version inconnue"
     },
     "contentIntegrity": {
       "description": "Vérifier l'intégrité du contenu du référentiel"
@@ -153,6 +154,8 @@
       "fixed": "Corrigée",
       "failed": "Non corrigée",
       "failedHelper": "La correction du contrôle n'a pas corrigé cette erreur. Elle doit être corrigée à la main.",
+      "skippedHelper": "Ignorée par la correction de toutes les erreurs : {{reason}}.",
+      "skipped": "Ignorée",
       "fixCount": "Corriger {{count}} erreurs",
       "nodeHelper": "Corriger ensemble les erreurs du nœud : leurs valeurs sont enregistrées en une fois",
       "linkedHelper": "Les valeurs de ces erreurs sont enregistrées en une fois : le nœud n'est enregistré qu'une fois toutes ses propriétés obligatoires renseignées.",
@@ -168,7 +171,7 @@
       "AceSanityCheck": {
         "NO_PRINCIPAL": "Définit l'utilisateur ou le groupe choisi comme principal de l'entrée de contrôle d'accès.",
         "NO_ROLES_PROP": "Définit les rôles choisis sur l'entrée de contrôle d'accès.",
-        "INVALID_PRINCIPAL": "Retire les rôles accordés à ce principal sur le nœud. Corrigée dans l'espace default uniquement.",
+        "INVALID_PRINCIPAL": "Retire les rôles accordés à ce principal sur le nœud, puis publie la liste de contrôle d'accès lorsqu'elle était synchronisée avec live. Une liste qui portait d'autres changements non publiés reste à sa publication.",
         "NO_ACE_TYPE_PROP": "Supprime l'entrée de contrôle d'accès. Une entrée standard supprimée dans l'espace default voit sa liste de contrôle d'accès publiée à nouveau, une entrée externe est supprimée dans les deux espaces.",
         "INVALID_ACE_TYPE_PROP": "Supprime l'entrée de contrôle d'accès. Une entrée standard supprimée dans l'espace default voit sa liste de contrôle d'accès publiée à nouveau, une entrée externe est supprimée dans les deux espaces.",
         "NO_SOURCE_ACE_PROP": "Supprime l'entrée de contrôle d'accès. Une entrée standard supprimée dans l'espace default voit sa liste de contrôle d'accès publiée à nouveau, une entrée externe est supprimée dans les deux espaces.",
@@ -204,7 +207,7 @@
       "LockSanityCheck": {
         "INCONSISTENT_LOCK": "Déverrouille le nœud et supprime ses propriétés de verrou. Une suppression en attente du nœud est annulée.",
         "DELETION_LOCK_ON_I18N": "Supprime le verrou de suppression du nœud de traduction.",
-        "LOCK_OF_UNKNOWN_PROCESS": "Libère le verrou du processus de workflow qui n'existe plus, comme le fait le workflow à sa fin. Le nœud est déverrouillé une fois qu'aucun autre verrou ne reste.",
+        "LOCK_OF_UNKNOWN_PROCESS": "Libère le verrou du processus de workflow qui n'existe plus, comme le fait le workflow à sa fin. Le nœud est déverrouillé une fois qu'aucun autre verrou ne reste. Un type de verrou resté sur un nœud qu'aucun verrou ne tient plus est retiré, et le jeton du verrou part avec lui une fois qu'aucun type ne reste.",
         "LOCK_PROPERTIES_IN_LIVE": "Supprime les propriétés j:lockTypes et j:locktoken du nœud live, qui n'est pas verrouillé."
       },
       "MarkForDeletionCheck": {
@@ -312,7 +315,8 @@
         "TAKES_VALUES": "{{count}} corrigées avec une valeur : ouvrez le panneau de leur nœud pour la saisir",
         "VALUES_NOT_TYPED": "{{count}} en attente d'une valeur : saisissez-la au-dessus de leur bouton Corriger",
         "VIRTUAL_NODE": "{{count}} sur un nœud virtuel, servi par un fournisseur externe tel qu'un point de montage",
-        "NODE_NOT_FOUND": "{{count}} dont le nœud n'existe plus, par exemple supprimé par la correction d'une autre erreur"
+        "NODE_NOT_FOUND": "{{count}} dont le nœud n'existe plus, par exemple supprimé par la correction d'une autre erreur",
+        "UNREADABLE_TARGET": "{{count}} dont les valeurs ne peuvent pas être lues pour les corriger, par exemple sur une traduction qui n'est plus publiée"
       },
       "failure": "{{check}} · {{type}} : {{count}}",
       "noMessage": "La correction s'est exécutée sans corriger l'erreur. Les détails sont dans jahia.log.",

@@ -9,6 +9,7 @@ import org.apache.commons.lang.time.FastDateFormat;
 import org.jahia.api.content.JCRTemplate;
 import org.jahia.modules.contentintegrity.api.Constants;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
+import org.jahia.modules.contentintegrity.api.FixSkipReason;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
 import org.jahia.modules.contentintegrity.api.JCRUtils;
 import org.jahia.osgi.BundleUtils;
@@ -41,6 +42,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TimeZone;
 import java.util.stream.Collectors;
@@ -73,6 +75,7 @@ public final class ResultsStore {
     private static final String PROP_EXECUTION_LOG = "integrity:executionLog";
     private static final String PROP_FIXED_ERRORS = "integrity:fixedErrors";
     private static final String PROP_FAILED_ERRORS = "integrity:failedErrors";
+    private static final String PROP_SKIPPED_ERRORS = "integrity:skippedErrors";
     private static final String ERRORS_FILE_SUFFIX = "-errors.json.gz";
     private static final String ERRORS_FILE_CONTENT_TYPE = "application/gzip";
     private static final int FORMAT_VERSION = 1;
@@ -139,8 +142,9 @@ public final class ResultsStore {
     }
 
     /**
-     * Records the outcome of the fixes run since the results were stored: the errors fixed, and the ones whose fix has run
-     * without fixing them. An error fixed since its fix has failed is not failed anymore.
+     * Records the outcome of the fixes run since the results were stored: the errors fixed, the ones whose fix has run
+     * without fixing them, and the ones the fix of all the errors has skipped, each with its reason. An error fixed
+     * since its fix has failed, or since it was skipped, is neither failed nor skipped anymore.
      */
     public static void saveFixedErrors(ContentIntegrityResults results) {
         final Set<String> fixedErrors = results.getErrors().stream()
@@ -151,7 +155,10 @@ public final class ResultsStore {
                 .filter(ContentIntegrityError::isFixFailed)
                 .map(ContentIntegrityError::getErrorID)
                 .collect(Collectors.toCollection(HashSet::new));
-        if (fixedErrors.isEmpty() && failedErrors.isEmpty()) return;
+        final Map<FixSkipReason, Set<String>> skippedErrors = results.getErrors().stream()
+                .filter(error -> error.getFixSkipReason() != null)
+                .collect(Collectors.groupingBy(ContentIntegrityError::getFixSkipReason, Collectors.mapping(ContentIntegrityError::getErrorID, Collectors.toSet())));
+        if (fixedErrors.isEmpty() && failedErrors.isEmpty() && skippedErrors.isEmpty()) return;
         try {
             getJcrTemplate().doExecuteWithSystemSessionAsUser(null, Constants.EDIT_WORKSPACE, null, session -> {
                 final JCRNodeWrapper reportNode = findReportNode(session, results.getID());
@@ -159,9 +166,17 @@ public final class ResultsStore {
                 fixedErrors.addAll(readErrorIds(reportNode, PROP_FIXED_ERRORS));
                 failedErrors.addAll(readErrorIds(reportNode, PROP_FAILED_ERRORS));
                 failedErrors.removeAll(fixedErrors);
+                final Map<FixSkipReason, Set<String>> storedSkippedErrors = readSkippedErrorIds(reportNode);
+                skippedErrors.forEach((reason, ids) -> storedSkippedErrors.computeIfAbsent(reason, r -> new HashSet<>()).addAll(ids));
+                storedSkippedErrors.values().forEach(ids -> {
+                    ids.removeAll(fixedErrors);
+                    ids.removeAll(failedErrors);
+                });
                 if (!fixedErrors.isEmpty()) reportNode.setProperty(PROP_FIXED_ERRORS, fixedErrors.toArray(new String[0]));
                 if (!failedErrors.isEmpty()) reportNode.setProperty(PROP_FAILED_ERRORS, failedErrors.toArray(new String[0]));
                 else if (reportNode.hasProperty(PROP_FAILED_ERRORS)) reportNode.getProperty(PROP_FAILED_ERRORS).remove();
+                if (!storedSkippedErrors.isEmpty()) reportNode.setProperty(PROP_SKIPPED_ERRORS, toSkippedErrorValues(storedSkippedErrors));
+                else if (reportNode.hasProperty(PROP_SKIPPED_ERRORS)) reportNode.getProperty(PROP_SKIPPED_ERRORS).remove();
                 session.save();
                 return null;
             });
@@ -222,9 +237,12 @@ public final class ResultsStore {
                 if (reportNode.hasNode(errorsFileName)) {
                     final Set<String> fixedErrors = readErrorIds(reportNode, PROP_FIXED_ERRORS);
                     final Set<String> failedErrors = readErrorIds(reportNode, PROP_FAILED_ERRORS);
+                    final Map<String, FixSkipReason> skipReasonsById = readSkippedReasonsById(reportNode);
                     try (InputStream in = new GZIPInputStream(reportNode.getNode(errorsFileName).getFileContent().downloadFile())) {
                         errors = readErrors(in, fixedErrors);
                         errors.stream().filter(e -> !e.isFixed() && failedErrors.contains(e.getErrorID())).forEach(e -> e.setFixFailed(true));
+                        errors.stream().filter(e -> !e.isFixed())
+                                .forEach(e -> Optional.ofNullable(skipReasonsById.get(e.getErrorID())).ifPresent(e::setFixSkipReason));
                     } catch (IOException e) {
                         logger.error("Impossible to read the errors of the results {}", resultsID, e);
                         return null;
@@ -285,6 +303,23 @@ public final class ResultsStore {
      */
     public static Set<String> loadFailedErrors(String resultsID) {
         return loadErrorIds(resultsID, PROP_FAILED_ERRORS);
+    }
+
+    /**
+     * The reason of the skip of each error of the stored results which the fix of all the errors has skipped. A failing
+     * read is not answered by an empty map, which the callers would read as no skipped error: the results are left
+     * unreadable instead. The exception arm can not be driven by the tests of the module, which have no JCR harness.
+     */
+    public static Map<String, FixSkipReason> loadSkippedErrors(String resultsID) {
+        try {
+            return getJcrTemplate().doExecuteWithSystemSessionAsUser(null, Constants.EDIT_WORKSPACE, null, session -> {
+                final JCRNodeWrapper reportNode = findReportNode(session, resultsID);
+                return reportNode == null ? new HashMap<String, FixSkipReason>() : readSkippedReasonsById(reportNode);
+            });
+        } catch (RepositoryException e) {
+            logger.error("Impossible to read the {} of the results {}", PROP_SKIPPED_ERRORS, resultsID, e);
+            throw new IllegalStateException("Impossible to read the skipped errors of the results " + resultsID, e);
+        }
     }
 
     private static Set<String> loadErrorIds(String resultsID, String property) {
@@ -462,6 +497,42 @@ public final class ResultsStore {
             ids.add(value.getString());
         }
         return ids;
+    }
+
+    // The skipped errors are stored as the reason of the skip and the identifier of the error, which holds no separator
+    // of its own, separated by a colon: "REASON:identifier"
+    private static Map<FixSkipReason, Set<String>> readSkippedErrorIds(JCRNodeWrapper reportNode) throws RepositoryException {
+        if (!reportNode.hasProperty(PROP_SKIPPED_ERRORS)) return new HashMap<>();
+        final List<String> storedValues = new ArrayList<>();
+        for (Value value : reportNode.getProperty(PROP_SKIPPED_ERRORS).getValues()) {
+            storedValues.add(value.getString());
+        }
+        return parseSkippedErrorIds(storedValues.toArray(new String[0]));
+    }
+
+    static Map<FixSkipReason, Set<String>> parseSkippedErrorIds(String[] storedValues) {
+        final Map<FixSkipReason, Set<String>> skippedErrors = new HashMap<>();
+        for (String stored : storedValues) {
+            final int separator = stored.indexOf(':');
+            if (separator < 1) continue;
+            // The parse boundary drops a reason no version of the module knows, instead of displaying it raw
+            final FixSkipReason reason = FixSkipReason.fromName(stored.substring(0, separator));
+            if (reason == null) continue;
+            skippedErrors.computeIfAbsent(reason, r -> new HashSet<>()).add(stored.substring(separator + 1));
+        }
+        return skippedErrors;
+    }
+
+    private static Map<String, FixSkipReason> readSkippedReasonsById(JCRNodeWrapper reportNode) throws RepositoryException {
+        final Map<String, FixSkipReason> reasonsById = new HashMap<>();
+        readSkippedErrorIds(reportNode).forEach((reason, ids) -> ids.forEach(id -> reasonsById.put(id, reason)));
+        return reasonsById;
+    }
+
+    static String[] toSkippedErrorValues(Map<FixSkipReason, Set<String>> skippedErrors) {
+        final List<String> values = new ArrayList<>();
+        skippedErrors.forEach((reason, ids) -> ids.forEach(id -> values.add(reason.name() + ":" + id)));
+        return values.toArray(new String[0]);
     }
 
     private static Calendar toCalendar(long date) {

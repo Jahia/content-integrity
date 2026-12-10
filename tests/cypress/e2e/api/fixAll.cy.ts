@@ -1,4 +1,4 @@
-import {createTestSite, deleteTestSite, getErrors, graphql, runFixture, scan} from '../../support/integrity';
+import {createTestSite, deleteTestSite, expectError, fixError, getErrors, graphql, runFixture, scan} from '../../support/integrity';
 
 const SITE = 'ciApiFixAll';
 const CHECKS = ['JCRLanguagePropertyCheck', 'LockSanityCheck', 'PagesSanityCheck', 'PropertyDefinitionsSanityCheck'];
@@ -96,6 +96,53 @@ describe('Fix of all the errors matching filters', () => {
         });
     });
 
+    it('keeps the reasons of the skips with the stored results', () => {
+        scan(`/sites/${SITE}/contents/property-definitions`, ['PropertyDefinitionsSanityCheck']).then(results => {
+            const noFix = results.errors.filter(e => e.errorType === 'INVALID_VALUE_TYPE');
+            const chosen = results.errors.filter(e => e.errorType === 'INVALID_VALUE_CONSTRAINT');
+            // One fix of all per error type: the filters are keyed by the name of the column they filter
+            fixAll(results.resultsId, ['errorType;INVALID_VALUE_TYPE']).then(outcome => {
+                expect(outcome.fixed).to.equal(0);
+                expect(outcome.skipped).to.equal(noFix.length);
+            });
+            fixAll(results.resultsId, ['errorType;INVALID_VALUE_CONSTRAINT']).then(outcome => {
+                expect(outcome.fixed).to.equal(0);
+                expect(outcome.skipped).to.equal(chosen.length);
+            });
+            // The reasons are stored on the report of the scan, in the shape REASON:identifier
+            graphql(`{ jcr { nodesByQuery(query: "select * from [integrity:scanReport] where [integrity:resultsId] = '${results.resultsId}'") { nodes { property(name: "integrity:skippedErrors") { values } } } } }`)
+                .its('jcr.nodesByQuery.nodes.0.property.values').should('have.members', [
+                    ...noFix.map(e => `NO_FIX:${e.id}`),
+                    ...chosen.map(e => `TAKES_VALUES:${e.id}`)
+                ]);
+            // Read with the results, so an error skipped can be told from one which was never fixed
+            getErrors(results.resultsId).then(errors => {
+                noFix.forEach(e => expect(errors.find(x => x.id === e.id)?.fixSkipReason, `${e.errorType} on ${e.nodePath}`).to.equal('NO_FIX'));
+                chosen.forEach(e => expect(errors.find(x => x.id === e.id)?.fixSkipReason, `${e.errorType} on ${e.nodePath}`).to.equal('TAKES_VALUES'));
+            });
+        });
+    });
+
+    it('counts as failed, and not as skipped, an error whose earlier fix has failed', () => {
+        scan(`/sites/${SITE}/contents/property-definitions`, ['PropertyDefinitionsSanityCheck']).then(results => {
+            const chosen = results.errors.filter(e => e.errorType === 'INVALID_VALUE_CONSTRAINT');
+            expect(chosen).to.have.length(2);
+            // Without values, the fix of an error fixed with values runs without fixing it
+            fixError(results.resultsId, chosen[0].id).its('fixed').should('be.false');
+            getErrors(results.resultsId).then(errors => expect(errors.find(e => e.id === chosen[0].id)?.fixFailed).to.be.true);
+            fixAll(results.resultsId, ['errorType;INVALID_VALUE_CONSTRAINT']).then(outcome => {
+                expect(outcome).to.deep.equal({fixed: 0, failed: 1, failedIds: [chosen[0].id], skipped: 1, alreadyFixed: 0});
+            });
+            fixAllReasons(results.resultsId, ['errorType;INVALID_VALUE_CONSTRAINT']).its('skippedReasons').should('deep.equal', [{reason: 'TAKES_VALUES', count: 1}]);
+            // Its chip still tells the failure, with no reason of a skip
+            getErrors(results.resultsId).then(errors => {
+                const failed = errors.find(e => e.id === chosen[0].id);
+                expect(failed?.fixFailed).to.be.true;
+                expect(failed?.fixSkipReason).to.be.null;
+            });
+        });
+    });
+
     it('returns the identifiers of the errors whose fix has failed', () => {
         // A site without page: its check flags a page as home, and finds none
         runFixture('checks/HomePageDeclarationCheck.groovy', {SITEKEY: SITE, SCENARIO: 'NO_PAGE'});
@@ -151,5 +198,43 @@ describe('Fix of all the errors matching filters', () => {
     it('returns no results for an unknown ID', () => {
         graphql('mutation { integrity: contentIntegrity { results: scanResultsDetails(id: "default_unknown") { fixAll: fixAllErrors { fixed } } } }')
             .then(data => expect(data.integrity.results).to.be.null);
+    });
+});
+
+/**
+ * The fix of all the errors skips an error whose target can not be read anymore, instead of launching its fix into a
+ * failure: the node of the error exists, but its translation, which the fix reads to repair it, was removed since the
+ * scan.
+ */
+describe('Fix of all the errors on an unreadable target', () => {
+    const SITE = 'ciApiFixAllUnreadable';
+    const ROOT = `/sites/${SITE}/contents/property-definitions-mandatory-translation`;
+    const NODE = `${ROOT}/mandatory-i18n`;
+
+    before(() => {
+        createTestSite(SITE);
+        runFixture('checks/PropertyDefinitionsSanityCheck-mandatory-translation.groovy', {SITEKEY: SITE});
+    });
+
+    after(() => deleteTestSite(SITE));
+
+    it('skips with UNREADABLE_TARGET an error whose translation was removed since the scan', () => {
+        scan(ROOT, ['PropertyDefinitionsSanityCheck']).then(results => {
+            // The mandatory property of the French translation is missing: the error carries its locale, and its fix
+            // takes a typed value
+            const error = expectError(results, 'EMPTY_MANDATORY_PROPERTY', NODE);
+            expect(error.locale).to.equal('fr');
+            expect(error.fixWithValues).to.be.true;
+            expect(error.fixable).to.be.true;
+            // The translation of the error is removed after the scan: the values of its fix can not be read
+            runFixture('checks/PropertyDefinitionsSanityCheck-translation-removed.groovy', {NODEPATH: NODE, LOCALE: 'fr'});
+            fixAll(results.resultsId, []).then(outcome => {
+                expect(outcome).to.deep.equal({fixed: 0, failed: 0, failedIds: [], skipped: 1, alreadyFixed: 0});
+            });
+            fixAllReasons(results.resultsId, []).its('skippedReasons').should('deep.equal', [{reason: 'UNREADABLE_TARGET', count: 1}]);
+            // The reason is kept with the stored results, so the error is told skipped and not never fixed
+            getErrors(results.resultsId).then(errors =>
+                expect(errors.find(e => e.id === error.id)?.fixSkipReason).to.equal('UNREADABLE_TARGET'));
+        });
     });
 });

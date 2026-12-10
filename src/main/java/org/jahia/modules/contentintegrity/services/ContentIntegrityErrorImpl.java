@@ -5,6 +5,7 @@ import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.time.FastDateFormat;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityCheck;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
+import org.jahia.modules.contentintegrity.api.FixSkipReason;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
 import org.jahia.services.content.JCRNodeWrapper;
 import org.json.JSONException;
@@ -56,6 +57,7 @@ public class ContentIntegrityErrorImpl implements ContentIntegrityError {
     private boolean fixed = false;
     private boolean fixFailed = false;
     private String fixFailureMessage;
+    private FixSkipReason fixSkipReason;
 
     private ContentIntegrityErrorImpl(String path, String uuid, String primaryType, String mixins, String workspace,
                                       String locale, ContentIntegrityErrorType errorType, String constraintMessage,
@@ -162,7 +164,10 @@ public class ContentIntegrityErrorImpl implements ContentIntegrityError {
     @Override
     public void setFixed(boolean fixed) {
         this.fixed = fixed;
-        if (fixed) setFixFailed(false);
+        if (fixed) {
+            setFixFailed(false);
+            setFixSkipReason(null);
+        }
     }
 
     @Override
@@ -174,6 +179,9 @@ public class ContentIntegrityErrorImpl implements ContentIntegrityError {
     public void setFixFailed(boolean fixFailed) {
         this.fixFailed = fixFailed;
         if (!fixFailed) fixFailureMessage = null;
+        // A failed fix is not a skipped one: the chip of the error tells its failure, not the reason
+        // of an earlier fix of all the errors
+        if (fixFailed) setFixSkipReason(null);
     }
 
     @Override
@@ -184,6 +192,19 @@ public class ContentIntegrityErrorImpl implements ContentIntegrityError {
     @Override
     public void setFixFailureMessage(String message) {
         fixFailureMessage = message;
+    }
+
+    @Override
+    public FixSkipReason getFixSkipReason() {
+        return fixSkipReason;
+    }
+
+    @Override
+    public void setFixSkipReason(FixSkipReason reason) {
+        // The guard of the two load paths and of the fix of all the errors lives here, once: an error fixed or failed
+        // is never told skipped, whatever the stored values carry
+        if ((fixed || fixFailed) && reason != null) return;
+        fixSkipReason = reason;
     }
 
     @Override

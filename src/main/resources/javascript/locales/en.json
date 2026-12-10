@@ -1,7 +1,8 @@
 {
   "label": {
     "settings": {
-      "title": "Content Integrity"
+      "title": "Content Integrity",
+      "unknownVersion": "Unknown version"
     },
     "contentIntegrity": {
       "description": "Validate the integrity of the content"
@@ -153,6 +154,8 @@
       "fixed": "Fixed",
       "failed": "Not fixed",
       "failedHelper": "The fix of the check has not fixed this error. It needs to be fixed by hand.",
+      "skippedHelper": "Skipped by the fix of all the errors: {{reason}}.",
+      "skipped": "Skipped",
       "fixCount": "Fix {{count}} errors",
       "nodeHelper": "Fix the errors of the node together: their values are saved at once",
       "linkedHelper": "The values of these errors are saved at once: the node is saved only once all its mandatory properties are set.",
@@ -168,7 +171,7 @@
       "AceSanityCheck": {
         "NO_PRINCIPAL": "Sets the chosen user or group as the principal of the access control entry.",
         "NO_ROLES_PROP": "Sets the chosen roles on the access control entry.",
-        "INVALID_PRINCIPAL": "Removes the roles granted to this principal on the node. Fixed in the default workspace only.",
+        "INVALID_PRINCIPAL": "Removes the roles granted to this principal on the node, then publishes the access control list when it was in sync with live. An access control list which held other unpublished changes is left to its publication.",
         "NO_ACE_TYPE_PROP": "Deletes the access control entry. A regular entry deleted in the default workspace has its access control list published again, an external entry is deleted in both workspaces.",
         "INVALID_ACE_TYPE_PROP": "Deletes the access control entry. A regular entry deleted in the default workspace has its access control list published again, an external entry is deleted in both workspaces.",
         "NO_SOURCE_ACE_PROP": "Deletes the access control entry. A regular entry deleted in the default workspace has its access control list published again, an external entry is deleted in both workspaces.",
@@ -204,7 +207,7 @@
       "LockSanityCheck": {
         "INCONSISTENT_LOCK": "Unlocks the node and removes its lock properties. A pending deletion of the node is canceled.",
         "DELETION_LOCK_ON_I18N": "Removes the deletion lock of the translation node.",
-        "LOCK_OF_UNKNOWN_PROCESS": "Releases the lock of the workflow process which does not exist anymore, as the workflow does when it ends. The node is unlocked once no other lock remains.",
+        "LOCK_OF_UNKNOWN_PROCESS": "Releases the lock of the workflow process which does not exist anymore, as the workflow does when it ends. The node is unlocked once no other lock remains. A lock type left on a node which no lock holds anymore is removed, and the token of the lock goes with it once no type remains.",
         "LOCK_PROPERTIES_IN_LIVE": "Removes the properties j:lockTypes and j:locktoken from the live node, which is not locked."
       },
       "MarkForDeletionCheck": {
@@ -312,7 +315,8 @@
         "TAKES_VALUES": "{{count}} fixed with a value: open the panel of their node to type it",
         "VALUES_NOT_TYPED": "{{count}} waiting for a value: type it above their Fix button",
         "VIRTUAL_NODE": "{{count}} on a virtual node, served by an external provider such as a mount point",
-        "NODE_NOT_FOUND": "{{count}} whose node no longer exists, for example removed by the fix of another error"
+        "NODE_NOT_FOUND": "{{count}} whose node no longer exists, for example removed by the fix of another error",
+        "UNREADABLE_TARGET": "{{count}} whose values can't be read to fix them, for example on a translation which is not published anymore"
       },
       "failure": "{{check}} · {{type}}: {{count}}",
       "noMessage": "The fix has run without fixing the error. The details are in jahia.log.",

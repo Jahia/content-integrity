@@ -28,5 +28,3 @@ repository.xml.generated
 # Custom
 TODO.md
 /.claude/settings.local.json
-/docs/embedded-tests.pdf
-/README.pdf

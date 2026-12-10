@@ -1,12 +1,14 @@
 ---
 name: regenerate-screenshots
-description: Regenerate the screenshots of the documentation of the checks (docs/img/checks) from the demo of the module, on a disposable Jahia or on a server holding other content such as a customer dataset, without exposing its data. Use after any change of a check or of the administration screen.
+description: Regenerate the screenshots of the documentation of the checks (docs/img/checks) from the demo of the module, on a disposable Jahia or on a server holding other content such as a customer dataset, without exposing its data. The CI workflow regenerates them on every merge to master: use this to preview them locally before the push.
 ---
 
 # Regenerating the screenshots of the checks
 
 `docs/img/checks/<Check>.png` and `docs/img/checks/<Check>/<TYPE>.png` are taken from stored scans by
-`tests/demo/screenshots.sh` (Chrome needed, `pngquant` compresses the new images). `JAHIA_URL` and
+`tests/demo/screenshots.sh` (Chrome needed, `pngquant` compresses the new images). The workflow
+`.github/workflows/on-merge.yml` regenerates and commits them all on every merge to `master`: what follows
+serves the local regeneration, to preview the images before the push. `JAHIA_URL` and
 `SUPER_USER_PASSWORD` come from the environment: set them in `.claude/settings.local.json` (`env`, git-ignored), never
 on the command line (a hook blocks commands which contain a password).
 
@@ -79,8 +81,8 @@ On any server, the current one included:
 
 ## Afterwards
 
-Check the diff of `docs/img/checks`: only the expected images are added or changed. Then build the PDF again
-(`yarn docs:pdf`), and commit the images separately from the code.
+Check the diff of `docs/img/checks`: only the expected images are added or changed. They are a preview: the workflow
+regenerates and commits them on the merge to `master`. Commit them by hand, separately from the code, only when asked to.
 
 Before the commit, when the server holds other content, read the text of every new image (an OCR, such as the Vision
 framework of macOS) and search it for the names of the other sites and modules of the inventory, and for the paths

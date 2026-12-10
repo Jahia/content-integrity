@@ -199,3 +199,34 @@ describe('PropertyDefinitionsSanityCheck', () => {
         });
     });
 });
+
+describe('PropertyDefinitionsSanityCheck on a live translation which is not published anymore', () => {
+    const SITE = 'ciPropertyDefinitionsUnpublished';
+    const ROOT = `/sites/${SITE}/contents/property-definitions-unpublished`;
+    const NODE = `${ROOT}/undeclared-on-unpublished-translation`;
+    const CHECKS = ['PropertyDefinitionsSanityCheck'];
+
+    before(() => {
+        createTestSite(SITE);
+        runFixture('checks/PropertyDefinitionsSanityCheck-unpublished.groovy', {SITEKEY: SITE});
+    });
+
+    after(() => deleteTestSite(SITE));
+
+    it('detects UNDECLARED_PROPERTY on a translation which the regular API hides in live', () => {
+        scan(ROOT, CHECKS, 'LIVE').then(r => {
+            const error = expectError(r, 'UNDECLARED_PROPERTY', NODE);
+            expect(error.locale).to.equal('en');
+            expectExtraInfo(error, 'property-name', 'j:unpublishedUndeclared');
+        });
+    });
+
+    it('fixes the error, although getI18N does not return the unpublished translation', () => {
+        scan(ROOT, CHECKS, 'LIVE').then(r => {
+            fixError(r.resultsId, expectError(r, 'UNDECLARED_PROPERTY', NODE).id).then(result =>
+                expect(result.fixed, result.message).to.be.true);
+        });
+        scan(ROOT, CHECKS, 'LIVE').then(r =>
+            expect(r.errors.filter(e => e.errorType === 'UNDECLARED_PROPERTY' && e.nodePath === NODE)).to.have.length(0));
+    });
+});

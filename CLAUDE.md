@@ -17,33 +17,17 @@ fix), update in the same change:
    `` `Error code: <TYPE>` ``, the screenshot line `![<TYPE> in the results of a scan](img/checks/<Check>/<TYPE>.png)`,
    the description (with the extra infos), what to do, and `**Fix**:`.
 4. **Fix description** `src/main/resources/javascript/locales/en.json` and `fr.json`, only for a fixable error.
-5. **Release notes** `docs/release-notes.md`: an item in the list of the section of the current version (`#### 4.0.0`).
+5. **Release notes** `docs/release-notes.md`: an item in the list of the section of the current version (`#### 4.1.1`).
 6. **Coverage count** in `tests/README.md` ("They cover N of the M error types").
-7. **Screenshots**: regenerate all of them, see below. Add the screenshot line of step 3 only once the image exists.
 
-## Regenerating the screenshots
+## Screenshots
 
-**Regenerate ALL the screenshots every time**: after any change of a check, and after any change of the administration
-screen, since every screenshot displays it. Then build the PDF again (`yarn docs:pdf`, see below). Do it once the change
-is built, deployed and its tests pass, and commit the images separately from the code.
-
-How to do it is the skill `regenerate-screenshots` (`.claude/skills/regenerate-screenshots/SKILL.md`). Its safety rules
-apply even without it: list the sites and the modules of the server first, since a disposable Jahia can hold other
-content, run `demo/regenerate.sh` only on a disposable Jahia (it deletes EVERY stored scan report), never
-pass the password on the command line, and never keep an image which shows a site, a group, a user or a principal of a
-server holding other content, such as a customer dataset.
-
-If the screenshots can't be regenerated in the session, say so in the summary, and list the error types whose image is
-missing (an error type documented in `docs/embedded-tests.md` without its `![<TYPE> ...]` line).
-
-## PDF of the documentation of the checks
-
-`yarn docs:pdf` (at the root) builds `docs/embedded-tests.pdf` from `docs/embedded-tests.md`, and `README.pdf` from
-`README.md`, with their screenshots, with a headless Chrome (`CHROME_PATH` if not found in its default locations). The
-PDFs are git-ignored: build them again after a change of the documentation or of the screenshots, never commit them.
-
-The screenshots of the administration screen in the README, `docs/img/ui-*.png`, are taken by
-`tests/demo/screenshots.sh` with the ones of the checks (`tests/demo/uiScreenshots.cy.ts`).
+The screenshots of `docs/img` are regenerated and committed by the GitHub workflow
+`.github/workflows/on-merge.yml` on every merge to `master`, so a change to a check or to the
+administration screen ships without hand-made images. The screenshot line of the checklist can be written before its
+image exists: the workflow creates it on the merge. The skill `regenerate-screenshots`
+(`.claude/skills/regenerate-screenshots/SKILL.md`) documents the regeneration by hand, to preview the images before the
+push.
 
 ## Reading property values in a check
 

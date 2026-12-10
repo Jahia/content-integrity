@@ -16,6 +16,16 @@ export const GET_CHECKS = gql`
     }
 `;
 
+// The version of the module, displayed in the chip of the header of the administration panel, whose name comes
+// from the translations
+export const GET_MODULE_VERSION = gql`
+    query ContentIntegrityModuleVersion {
+        integrity: contentIntegrity {
+            moduleVersion
+        }
+    }
+`;
+
 export const GET_CHECK_CONFIGURATIONS = gql`
     query ContentIntegrityCheckConfigurations($id: String!) {
         integrity: contentIntegrity {
@@ -175,6 +185,7 @@ export const GET_SCAN_RESULTS = gql`
                     importError
                     fixed
                     fixFailed
+                    fixSkipReason
                     fixable
                     fixWithValues
                 }
@@ -210,6 +221,7 @@ export const GET_NODE_ERRORS = gql`
                     importError
                     fixed
                     fixFailed
+                    fixSkipReason
                     fixable
                     virtualNode
                     nodeExists

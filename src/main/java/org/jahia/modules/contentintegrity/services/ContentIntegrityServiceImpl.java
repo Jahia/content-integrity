@@ -8,6 +8,7 @@ import org.jahia.exceptions.JahiaException;
 import org.jahia.exceptions.JahiaInitializationException;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityCheck;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
+import org.jahia.modules.contentintegrity.api.FixSkipReason;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorList;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityService;
 import org.jahia.modules.contentintegrity.api.ExternalLogger;
@@ -36,6 +37,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Semaphore;
 import java.util.function.Predicate;
@@ -610,16 +612,11 @@ public class ContentIntegrityServiceImpl implements ContentIntegrityService {
     }
 
     @Override
-    public FixValuesDefinition getFixValuesDefinition(ContentIntegrityError error) {
+    public FixValuesDefinition getFixValuesDefinition(ContentIntegrityError error) throws RepositoryException {
         final ContentIntegrityCheck integrityCheck = getContentIntegrityCheck(error.getIntegrityCheckID());
         if (!(integrityCheck instanceof ContentIntegrityCheck.SupportsIntegrityErrorFixWithValues) || !isFixable(error)) return null;
         final ContentIntegrityCheck.SupportsIntegrityErrorFixWithValues check = (ContentIntegrityCheck.SupportsIntegrityErrorFixWithValues) integrityCheck;
-        try {
-            return check.getFixValuesDefinition(getErrorNode(error), error);
-        } catch (RepositoryException e) {
-            logger.error(String.format("Impossible to describe the values to fix the error %s", error.toJSON()), e);
-            return null;
-        }
+        return check.getFixValuesDefinition(getErrorNode(error), error);
     }
 
     private JCRNodeWrapper getErrorNode(ContentIntegrityError error) throws RepositoryException {
@@ -701,6 +698,10 @@ public class ContentIntegrityServiceImpl implements ContentIntegrityService {
             final Set<String> failedErrors = ResultsStore.loadFailedErrors(id);
             loaded.getErrors().stream().filter(e -> !e.isFixed() && fixedErrors.contains(e.getErrorID())).forEach(e -> e.setFixed(true));
             loaded.getErrors().stream().filter(e -> !e.isFixed() && failedErrors.contains(e.getErrorID())).forEach(e -> e.setFixFailed(true));
+            final Map<String, FixSkipReason> skippedErrors = ResultsStore.loadSkippedErrors(id);
+            loaded.getErrors().stream()
+                    .filter(e -> !e.isFixed())
+                    .forEach(e -> Optional.ofNullable(skippedErrors.get(e.getErrorID())).ifPresent(e::setFixSkipReason));
             return loaded;
         }
         final ContentIntegrityResults results = ResultsStore.load(id);

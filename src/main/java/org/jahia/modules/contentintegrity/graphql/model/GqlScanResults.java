@@ -10,6 +10,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityCheck;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
+import org.jahia.modules.contentintegrity.api.FixSkipReason;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityService;
 import org.jahia.modules.contentintegrity.services.ContentIntegrityResults;
@@ -17,20 +18,29 @@ import org.jahia.modules.contentintegrity.services.Utils;
 import org.jahia.modules.graphql.provider.dxm.BaseGqlClientException;
 import org.jahia.modules.graphql.provider.dxm.node.GqlJcrWrongInputException;
 import org.jahia.modules.graphql.provider.dxm.util.GqlUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.jcr.RepositoryException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public class GqlScanResults {
+
+    public static final String FILTERS_DESCRIPTION = "Filters of the errors, each written column;value. A column given several " +
+            "times matches any of its values, and an error must match every filtered column";
+    private static final Logger logger = LoggerFactory.getLogger(GqlScanResults.class);
 
     private static final int MAX_PAGE_SIZE = 100;
     private static final String FIX_STATUS = "fixStatus";
@@ -101,17 +111,27 @@ public class GqlScanResults {
     private List<ContentIntegrityError> getFilteredErrors(Collection<String> ignoredFilters) {
         if (CollectionUtils.isEmpty(currentFilters)) return allErrors;
 
-        final Map<String, String> filtersMap = currentFilters.stream()
-                .map(f -> StringUtils.split(f, ";", 2))
-                .filter(f -> f.length == 2)
-                .filter(f -> ignoredFilters == null || !ignoredFilters.contains(f[0]))
-                .collect(Collectors.toMap(f -> f[0], f -> f[1]));
+        final Map<String, Set<String>> filtersMap = parseFilters(currentFilters, ignoredFilters);
 
         return allErrors.stream()
                 .filter(error ->
-                        filtersMap.entrySet().stream().allMatch(filter -> columnValueMatches(error, filter.getKey(), filter.getValue()))
+                        filtersMap.entrySet().stream().allMatch(filter -> filter.getValue().contains(getColumnValue(error, filter.getKey())))
                 )
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Groups the filters, each written {@code column;value}, by column. An error matches the filters when the value of each
+     * filtered column is one of the values given for that column.
+     */
+    static Map<String, Set<String>> parseFilters(Collection<String> filters, Collection<String> ignoredColumns) {
+        return CollectionUtils.emptyIfNull(filters).stream()
+                .filter(Objects::nonNull)
+                .map(f -> StringUtils.split(f, ";", 2))
+                .filter(f -> f.length == 2)
+                .filter(f -> ignoredColumns == null || !ignoredColumns.contains(f[0]))
+                .collect(Collectors.groupingBy(f -> f[0], LinkedHashMap::new,
+                        Collectors.mapping(f -> f[1], Collectors.toCollection(LinkedHashSet::new))));
     }
 
     public boolean isValid() {
@@ -240,7 +260,7 @@ public class GqlScanResults {
             }
         } finally {
             // The outcome of the fixes is stored with the results, in the JCR, including the one of the errors fixed before a failure
-            if (result.getFixed() > 0 || result.getFailed() > 0) service.saveFixedErrors(results);
+            if (result.getFixed() > 0 || result.getFailed() > 0 || result.getSkipped() > 0) service.saveFixedErrors(results);
         }
         return result;
     }
@@ -250,8 +270,15 @@ public class GqlScanResults {
             result.addAlreadyFixed();
             return;
         }
-        final GqlFixAllErrorsResult.SkipReason skipReason = getSkipReason(error);
+        final FixSkipReason skipReason = getSkipReason(error);
+        if (skipReason != null && error.isFixFailed()) {
+            // Not run again, its earlier fix stays failed: counted as its chip tells it
+            result.addFailed(error);
+            return;
+        }
         if (skipReason != null) {
+            // Stored with the results, so that the skipped errors can be told from the ones which were never fixed
+            error.setFixSkipReason(skipReason);
             result.addSkipped(skipReason);
             return;
         }
@@ -268,15 +295,22 @@ public class GqlScanResults {
      * Why the fix of all the errors skips an error, null if it fixes it. An error whose fix takes values is fixed with values
      * chosen by an administrator. A fix can remove the node of another error of the list, which is then skipped.
      */
-    private GqlFixAllErrorsResult.SkipReason getSkipReason(ContentIntegrityError error) {
+    private FixSkipReason getSkipReason(ContentIntegrityError error) {
         if (service.isFixable(error)) {
-            return service.getFixValuesDefinition(error) == null ? null : GqlFixAllErrorsResult.SkipReason.TAKES_VALUES;
+            try {
+                return service.getFixValuesDefinition(error) == null ? null : FixSkipReason.TAKES_VALUES;
+            } catch (RepositoryException e) {
+                // The values of the fix cannot be read, for example on a translation which is not published anymore:
+                // the fix would fail the same way, the error is skipped instead of being launched into a failure
+                logger.debug("Impossible to read the values which fix the error {}", error.getErrorID(), e);
+                return FixSkipReason.UNREADABLE_TARGET;
+            }
         }
         final ContentIntegrityCheck check = service.getContentIntegrityCheck(error.getIntegrityCheckID());
         if (!(check instanceof ContentIntegrityCheck.SupportsIntegrityErrorFix) || !((ContentIntegrityCheck.SupportsIntegrityErrorFix) check).isFixable(error)) {
-            return GqlFixAllErrorsResult.SkipReason.NO_FIX;
+            return FixSkipReason.NO_FIX;
         }
-        return Utils.isOnVirtualNode(error) ? GqlFixAllErrorsResult.SkipReason.VIRTUAL_NODE : GqlFixAllErrorsResult.SkipReason.NODE_NOT_FOUND;
+        return Utils.isOnVirtualNode(error) ? FixSkipReason.VIRTUAL_NODE : FixSkipReason.NODE_NOT_FOUND;
     }
 
     private static void checkFixPermission() {
@@ -348,9 +382,5 @@ public class GqlScanResults {
     private String getFixStatus(ContentIntegrityError error) {
         if (error.isFixed()) return FIXED;
         return error.isFixFailed() ? NOT_FIXED : SKIPPED;
-    }
-
-    private boolean columnValueMatches(ContentIntegrityError error, String column, String value) {
-        return StringUtils.equals(getColumnValue(error, column), value);
     }
 }

@@ -4,6 +4,7 @@ import graphql.annotations.annotationTypes.GraphQLDescription;
 import graphql.annotations.annotationTypes.GraphQLField;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
+import org.jahia.modules.contentintegrity.api.FixSkipReason;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,19 +17,12 @@ import java.util.Optional;
 @GraphQLDescription("The outcome of the fix of all the errors matching some filters")
 public class GqlFixAllErrorsResult {
 
-    /**
-     * Why an error is skipped by the fix of all the errors
-     */
-    public enum SkipReason {
-        NO_FIX, TAKES_VALUES, VIRTUAL_NODE, NODE_NOT_FOUND
-    }
-
     private int fixed;
     private int failed;
     private int skipped;
     private int alreadyFixed;
     private final List<String> failedIds = new ArrayList<>();
-    private final Map<SkipReason, Integer> skippedByReason = new LinkedHashMap<>();
+    private final Map<FixSkipReason, Integer> skippedByReason = new LinkedHashMap<>();
     private final Map<List<String>, GqlFixFailure> failures = new LinkedHashMap<>();
 
     void addFixed() {
@@ -43,7 +37,7 @@ public class GqlFixAllErrorsResult {
                 key -> new GqlFixFailure(key.get(0), key.get(1), key.get(2))).count++;
     }
 
-    void addSkipped(SkipReason reason) {
+    void addSkipped(FixSkipReason reason) {
         skipped++;
         skippedByReason.merge(reason, 1, Integer::sum);
     }
@@ -59,7 +53,7 @@ public class GqlFixAllErrorsResult {
     }
 
     @GraphQLField
-    @GraphQLDescription("Number of errors whose fix has failed")
+    @GraphQLDescription("Number of errors whose fix has failed, including the ones whose earlier fix failed and which are not fixed again")
     public int getFailed() {
         return failed;
     }
@@ -78,13 +72,13 @@ public class GqlFixAllErrorsResult {
 
     @GraphQLField
     @GraphQLDescription("Number of errors skipped: their check provides no fix, they are fixed with values typed by an administrator, " +
-            "their node is virtual, or it does not exist anymore")
+            "their node is virtual, it does not exist anymore, or its fix could not be prepared")
     public int getSkipped() {
         return skipped;
     }
 
     @GraphQLField
-    @GraphQLDescription("The errors skipped, counted by reason: NO_FIX, TAKES_VALUES, VIRTUAL_NODE or NODE_NOT_FOUND")
+    @GraphQLDescription("The errors skipped, counted by reason: NO_FIX, TAKES_VALUES, VIRTUAL_NODE, NODE_NOT_FOUND or UNREADABLE_TARGET")
     public List<GqlSkippedErrors> getSkippedReasons() {
         final List<GqlSkippedErrors> reasons = new ArrayList<>();
         skippedByReason.forEach((reason, count) -> reasons.add(new GqlSkippedErrors(reason.name(), count)));
@@ -109,7 +103,8 @@ public class GqlFixAllErrorsResult {
 
         @GraphQLField
         @GraphQLDescription("NO_FIX: the check provides no fix for the error. TAKES_VALUES: the error is fixed with values typed by an administrator. " +
-                "VIRTUAL_NODE: the node is served by an external provider. NODE_NOT_FOUND: the node does not exist anymore, for example removed by another fix")
+                "VIRTUAL_NODE: the node is served by an external provider. NODE_NOT_FOUND: the node does not exist anymore, for example removed by " +
+                "another fix. UNREADABLE_TARGET: the node to fix, or its translation, could not be read to prepare the fix")
         public String getReason() {
             return reason;
         }
