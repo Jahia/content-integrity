@@ -22,12 +22,9 @@ fix), update in the same change:
 
 ## Screenshots
 
-The screenshots of `docs/img` are regenerated and committed by the GitHub workflow
-`.github/workflows/on-merge.yml` on every merge to `master`, so a change to a check or to the
-administration screen ships without hand-made images. The screenshot line of the checklist can be written before its
-image exists: the workflow creates it on the merge. The skill `regenerate-screenshots`
-(`.claude/skills/regenerate-screenshots/SKILL.md`) documents the regeneration by hand, to preview the images before the
-push.
+No workflow regenerates the screenshots of `docs/img`: Claude regenerates them, with the documentation, when the
+developer asks, following the skill `regenerate-screenshots` (`.claude/skills/regenerate-screenshots/SKILL.md`). The
+screenshot line of the checklist can be written before its image exists: the next regeneration creates it.
 
 ## Reading property values in a check
 

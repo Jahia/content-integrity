@@ -57,12 +57,8 @@ root logs them out after each test, so that their sessions do not hold the slots
 ## CI
 
 Every pull request builds the module and runs every spec against a Jahia started for the run
-(`.github/workflows/on-code-change.yml`). Every merge to `master` builds the module, regenerates
-every screenshot of the documentation against a Jahia started for the run with the module of the
-merge deployed, and commits and pushes the changed images (`.github/workflows/on-merge.yml`). The
-screenshots are taken inside the tests container (see `ci.screenshots.sh` below); by hand, the skill
-`regenerate-screenshots` documents the same regeneration locally, to preview the images before the
-push.
+(`.github/workflows/on-code-change.yml`). No workflow runs on a merge to `master`. The screenshots of the
+documentation are regenerated on demand, as the skill `regenerate-screenshots` documents.
 
 * `provisioning-manifest-build.yml` declares the external dependencies of the tests
   (`legacy-default-components`, `external-provider-vfs`); the module under test comes from the
@@ -72,10 +68,6 @@ push.
 * `docker-compose.yml` starts Jahia and the tests container; `ci.startup.sh` drives it as the CI
   does. Locally: `source set-env.sh` (from `.env.example`) then `bash ci.startup.sh notests` starts
   Jahia alone, `bash ci.startup.sh` runs the whole suite.
-* `ci.screenshots.sh` regenerates all the screenshots inside the container: `demo/regenerate.sh`,
-  `demo/screenshots.sh`, then `demo/cleanup.sh --all-reports`. Copy the images out of the container
-  (`docker cp <container>:/home/docs/img results/docs-img`), then `ci.postrun.sh` copies them into
-  `docs/img`.
 * The reports of a run land in `results/reports` (mochawesome, merged into `report.json`) and
   `results/xml_reports` (JUnit, one file per spec): `reporter-config.json` configures both.
 

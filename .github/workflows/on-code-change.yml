@@ -1,6 +1,5 @@
 # Builds the module and runs every Cypress spec against a Jahia started for the run, on every
-# pull request. A push to master builds and regenerates the documentation screenshots in
-# on-merge.yml, which runs no spec.
+# pull request.
 name: On Code Change (PR)
 
 on:
