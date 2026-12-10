@@ -507,6 +507,13 @@ export const expectNoFix = (startNode: string, checks: string[], workspace: Work
 /**
  * Asserts the status of a check: the checks disabled by default are run only when they are explicitly selected.
  */
+/**
+ * Tells whether a node of the default workspace has a JCR version history. Jahia 8.2.4 and later write no JCR version.
+ */
+export const hasVersionHistory = (path: string): Cypress.Chainable<boolean> =>
+    graphql('query($path: String!) { jcr { nodeByPath(path: $path) { property(name: "jcr:versionHistory") { value } } } }', {path})
+        .then(data => data.jcr.nodeByPath.property !== null);
+
 export const expectCheckEnabled = (checkId: string, enabled: boolean): void => {
     graphql('query($id: String) { integrity: contentIntegrity { check: integrityCheckById(id: $id) { id enabled } } }', {id: checkId})
         .then(data => expect(data.integrity.check.enabled, `${checkId} is enabled`).to.equal(enabled));

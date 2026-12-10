@@ -86,6 +86,7 @@ public class PropertyDefinitionsSanityCheck extends AbstractContentIntegrityChec
 
     private static final String CHECK_SITE_LANGS_ONLY_KEY = "site-langs-only";
     private static final String CHECK_NODE_VALIDATORS_KEY = "check-node-validators";
+    private static final String JCR_VERSION_WRITES_PROPERTY = "org.apache.jackrabbit.version.writes";
     private static final String BINARY_VALUE_STR = "<binary>";
     private static final String FAILED_TO_CALCULATE_VALUE_STR = "<calculation error>";
     private static final Pattern REGEX_METACHARACTERS = Pattern.compile("[\\\\^$.|?*+()\\[\\]{}]");
@@ -251,7 +252,7 @@ public class PropertyDefinitionsSanityCheck extends AbstractContentIntegrityChec
                                         ContentIntegrityErrorList errors) throws RepositoryException {
         if (StringUtils.equals(pName, Constants.PROPERTY_DEFINITION_NAME_WILDCARD)) return;
         if (!propertyDefinition.isMandatory()) return;
-        if (node.getRealNode() instanceof ExternalNodeImpl) {
+        if (node.getRealNode() instanceof ExternalNodeImpl || !areJcrVersionsWritten()) {
             final String declaringType = propertyDefinition.getDeclaringNodeType().getName();
             if (StringUtils.equals(declaringType, Constants.MIX_VERSIONABLE)) {
                 return;
@@ -590,6 +591,11 @@ public class PropertyDefinitionsSanityCheck extends AbstractContentIntegrityChec
         if (!jntTranslationNtParents.containsKey(type))
             jntTranslationNtParents.put(type, jntTranslationNt.isNodeType(type));
         return jntTranslationNtParents.get(type);
+    }
+
+    private static boolean areJcrVersionsWritten() {
+        // Set to false by Jahia 8.2.4 and later, which write no JCR version
+        return Boolean.parseBoolean(System.getProperty(JCR_VERSION_WRITES_PROPERTY, "true"));
     }
 
     private void trackMissingMandatoryValue(String propertyName, ExtendedPropertyDefinition propertyDefinition,
