@@ -63,6 +63,19 @@ describe('Scan API', () => {
         });
     });
 
+    it('matches any of the values of a column given several times, and every filtered column', () => {
+        scan(LOCKS, ['LockSanityCheck']).then(results => {
+            const types = [...new Set(results.errors.map(e => e.errorType))];
+            expect(types).to.have.length.at.least(2);
+            const countOf = (filters: string[]): Cypress.Chainable<number> =>
+                graphql('query($id: String, $filters: [String]) { integrity: contentIntegrity { results: scanResultsDetails(id: $id, filters: $filters) { errorCount } } }',
+                    {id: results.resultsId, filters}).its('integrity.results.errorCount');
+            const expected = results.errors.filter(e => e.errorType === types[0] || e.errorType === types[1]).length;
+            countOf([`errorType;${types[0]}`, `errorType;${types[1]}`]).should('equal', expected);
+            countOf([`errorType;${types[0]}`, `errorType;${types[1]}`, 'workspace;live']).should('equal', 0);
+        });
+    });
+
     it('pages the errors of scan results', () => {
         scan(LOCKS, ['LockSanityCheck']).then(results => {
             expect(results.errors).to.have.length.at.least(3);

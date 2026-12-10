@@ -26,15 +26,20 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public class GqlScanResults {
 
+    public static final String FILTERS_DESCRIPTION = "Filters of the errors, each written column;value. A column given several " +
+            "times matches any of its values, and an error must match every filtered column";
     private static final Logger logger = LoggerFactory.getLogger(GqlScanResults.class);
 
     private static final int MAX_PAGE_SIZE = 100;
@@ -106,17 +111,27 @@ public class GqlScanResults {
     private List<ContentIntegrityError> getFilteredErrors(Collection<String> ignoredFilters) {
         if (CollectionUtils.isEmpty(currentFilters)) return allErrors;
 
-        final Map<String, String> filtersMap = currentFilters.stream()
-                .map(f -> StringUtils.split(f, ";", 2))
-                .filter(f -> f.length == 2)
-                .filter(f -> ignoredFilters == null || !ignoredFilters.contains(f[0]))
-                .collect(Collectors.toMap(f -> f[0], f -> f[1]));
+        final Map<String, Set<String>> filtersMap = parseFilters(currentFilters, ignoredFilters);
 
         return allErrors.stream()
                 .filter(error ->
-                        filtersMap.entrySet().stream().allMatch(filter -> columnValueMatches(error, filter.getKey(), filter.getValue()))
+                        filtersMap.entrySet().stream().allMatch(filter -> filter.getValue().contains(getColumnValue(error, filter.getKey())))
                 )
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Groups the filters, each written {@code column;value}, by column. An error matches the filters when the value of each
+     * filtered column is one of the values given for that column.
+     */
+    static Map<String, Set<String>> parseFilters(Collection<String> filters, Collection<String> ignoredColumns) {
+        return CollectionUtils.emptyIfNull(filters).stream()
+                .filter(Objects::nonNull)
+                .map(f -> StringUtils.split(f, ";", 2))
+                .filter(f -> f.length == 2)
+                .filter(f -> ignoredColumns == null || !ignoredColumns.contains(f[0]))
+                .collect(Collectors.groupingBy(f -> f[0], LinkedHashMap::new,
+                        Collectors.mapping(f -> f[1], Collectors.toCollection(LinkedHashSet::new))));
     }
 
     public boolean isValid() {
@@ -362,9 +377,5 @@ public class GqlScanResults {
     private String getFixStatus(ContentIntegrityError error) {
         if (error.isFixed()) return FIXED;
         return error.isFixFailed() ? NOT_FIXED : SKIPPED;
-    }
-
-    private boolean columnValueMatches(ContentIntegrityError error, String column, String value) {
-        return StringUtils.equals(getColumnValue(error, column), value);
     }
 }

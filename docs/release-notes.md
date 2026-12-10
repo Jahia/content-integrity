@@ -26,6 +26,7 @@ Required Jahia version: 8.1.5.0
 * GraphQL: added the field `moduleVersion` to `contentIntegrity`, and the field `fixSkipReason` to the errors of the results of a scan
 * Documentation: the PDF build of the documentation is removed (`yarn docs:pdf`, `README.pdf` and `docs/embedded-tests.pdf`): the Markdown pages are read on GitHub
 * CI: every merge to `master` builds the module, regenerates the screenshots of the documentation and commits them; the Cypress suite runs on the pull requests only
+* Fixed: `scanResultsDetails` failed with `Duplicate key` when its filters named a column twice. A column given several times now matches any of its values, such as `["errorType;INVALID_VALUE_TYPE", "errorType;INVALID_VALUE_CONSTRAINT"]`, and an error must still match every filtered column
 
 #### <a name="v4-1-0"></a>4.1.0
 

@@ -177,7 +177,8 @@ public class GqlIntegrityService {
     }
 
     @GraphQLField
-    public GqlScanResults getScanResultsDetails(@GraphQLName("id") String id, @GraphQLName("filters") Collection<String> filters) {
+    public GqlScanResults getScanResultsDetails(@GraphQLName("id") String id,
+                                                @GraphQLName("filters") @GraphQLDescription(GqlScanResults.FILTERS_DESCRIPTION) Collection<String> filters) {
         final GqlScanResults results = new GqlScanResults(service, id, filters);
         return results.isValid() ? results : null;
     }

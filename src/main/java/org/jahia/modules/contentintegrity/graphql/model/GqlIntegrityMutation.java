@@ -40,7 +40,7 @@ public class GqlIntegrityMutation {
     @GraphQLDescription("Fixes the errors of the stored results of a scan. The results are given by their identifier: the latest ones are " +
             "never chosen by default, unlike the query of the same name")
     public GqlScanResultsMutation getScanResultsDetails(@GraphQLName("id") @GraphQLNonNull String id,
-                                                        @GraphQLName("filters") Collection<String> filters) {
+                                                        @GraphQLName("filters") @GraphQLDescription(GqlScanResults.FILTERS_DESCRIPTION) Collection<String> filters) {
         // A blank identifier passes the non-null check: it designates no results, rather than the latest ones
         if (StringUtils.isBlank(id)) return null;
         return Optional.ofNullable(service.getScanResultsDetails(id, filters))
