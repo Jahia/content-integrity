@@ -8,6 +8,7 @@ import org.apache.commons.lang.StringUtils;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityService;
+import org.jahia.modules.contentintegrity.api.FixSkipReason;
 import org.jahia.modules.contentintegrity.services.Utils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -94,7 +95,7 @@ public class GqlScanResultsError {
                     // The error is displayed as skipped rather than as a fix without values: the fix of all the
                     // errors skips an unreadable target with the reason UNREADABLE_TARGET
                     logger.warn("Impossible to read the values which fix the error {}", error.getErrorID(), e);
-                    error.setFixSkipReason("UNREADABLE_TARGET");
+                    error.setFixSkipReason(FixSkipReason.UNREADABLE_TARGET);
                 }
             }
         }
@@ -105,7 +106,7 @@ public class GqlScanResultsError {
     @GraphQLDescription("Why the fix of all the errors has skipped the error, null if it was not skipped: NO_FIX, TAKES_VALUES, " +
             "VIRTUAL_NODE, NODE_NOT_FOUND or UNREADABLE_TARGET. Kept with the stored results")
     public String getFixSkipReason() {
-        return error.getFixSkipReason();
+        return Optional.ofNullable(error.getFixSkipReason()).map(FixSkipReason::name).orElse(null);
     }
 
     @GraphQLField

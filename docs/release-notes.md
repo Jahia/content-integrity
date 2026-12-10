@@ -24,6 +24,8 @@ Required Jahia version: 8.1.5.0
 * Fix all: the reason each error has been skipped is kept with the stored results, as `integrity:skippedErrors` in the shape `REASON:identifier`, read back with them and displayed in the fix status of the error, so that an error skipped can be told from an error which was never fixed
 * UI: the administration panel displays the name and the version of the module
 * GraphQL: added the field `moduleVersion` to `contentIntegrity`, and the field `fixSkipReason` to the errors of the results of a scan
+* Documentation: the PDF build of the documentation is removed (`yarn docs:pdf`, `README.pdf` and `docs/embedded-tests.pdf`): the Markdown pages are read on GitHub
+* CI: every merge to `master` builds the module, regenerates the screenshots of the documentation and commits them; the Cypress suite runs on the pull requests only
 
 #### <a name="v4-1-0"></a>4.1.0
 

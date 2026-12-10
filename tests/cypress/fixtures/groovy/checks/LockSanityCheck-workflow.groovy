@@ -4,6 +4,8 @@
 // - LOCK_OF_UNKNOWN_PROCESS: unknown-process, locked for validation by a publication process which doesn't exist,
 //   custom-lock-of-unknown-process, locked by the lock step of a workflow definition, of a process which doesn't exist,
 //   lost-lock, whose JCR lock was lost as after a crash: only the type and the token of the process stay on the node
+// - lost-lock-type-removed, a second lost lock whose type a spec removes after the scan: the fix of LOCK_OF_UNKNOWN_PROCESS
+//   then finds no type to remove, and keeps the token, which goes only once no type remains
 // - LOCK_PROPERTIES_IN_LIVE: workflow-ended and unknown-process, published for the first time while locked: their lock
 //   type and token are cloned to live, without the JCR lock
 // - user-lock: locked by a user, and published-before-lock, published before its lock: no error
@@ -55,6 +57,19 @@ try {
     realLostLock.setProperty("j:lockTypes", [" publication-process-999999995 :validation"] as String[])
     realLostLock.setProperty("j:locktoken", "token-of-the-lost-process")
     realLostLock.getSession().save()
+} finally {
+    JCRObservationManager.setAllEventListenersDisabled(false)
+}
+
+// A second lost lock, written raw like lost-lock: a spec removes its type after the scan
+def lostLockTypeRemoved = text("lost-lock-type-removed")
+session.save()
+JCRObservationManager.setAllEventListenersDisabled(true)
+try {
+    def realNode = session.getNodeByIdentifier(lostLockTypeRemoved.identifier).getRealNode()
+    realNode.setProperty("j:lockTypes", [" publication-process-999999994 :validation"] as String[])
+    realNode.setProperty("j:locktoken", "token-of-another-lost-process")
+    realNode.getSession().save()
 } finally {
     JCRObservationManager.setAllEventListenersDisabled(false)
 }
