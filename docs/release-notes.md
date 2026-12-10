@@ -11,7 +11,27 @@
 
 ### Jahia 8
 
-#### <a name="latest"></a><a name="v4-1-0"></a>4.1.0
+#### <a name="latest"></a><a name="v4-2-0"></a>4.2.0
+
+Required Jahia version: 8.1.5.0
+
+* API: the OSGi services `ScanExecutionService` and `ScanResultsService` run the scans and the fixes of all the errors, and keep the state of their executions. The GraphQL API calls them, so another module sees and follows the scans and the fixes that the administration screen starts. A single scan still runs at a time, whatever the client that starts it
+* API: the classes `ContentIntegrityResults`, `ContentIntegrityResultsSummary`, `ContentIntegrityReport` and `ConcurrentExecutionException` moved to the exported package `org.jahia.modules.contentintegrity.api`, because `ContentIntegrityService` returns or throws them
+* API: the exported package carries the changes of 4.1.1: `ContentIntegrityError` has `getFixSkipReason()` and `setFixSkipReason()`, and `ContentIntegrityService.getFixValuesDefinition()` throws `RepositoryException`. The fix of all the errors of `ScanResultsDetails` catches it, and skips the error with the reason `UNREADABLE_TARGET` of `FixAllOutcome.SkipReason`
+
+#### <a name="v4-1-1"></a>4.1.1
+
+Required Jahia version: 8.1.5.0
+
+* Fixed: in `live`, the fix of an error on a translation which is not published anymore (`j:published=false`) failed, because the regular API hides such a translation, while the scan sees it: the fix reaches it now, reading the translation node of the locale as the scan does
+* Fixed: the fix of `LOCK_OF_UNKNOWN_PROCESS` fails no more on a node which no lock holds anymore: the lock type left on it is removed, with the token of the lock once no type remains
+* Fixed: the fix of `INVALID_PRINCIPAL` publishes the access control list it has changed when it was the same in both workspaces, which corrects the published copies of the roles of the invalid principal too
+* Fixed: an error whose fix takes values, but whose values can't be described, was fixed into a failure by the fix of all the errors: it is skipped now, with the new reason `UNREADABLE_TARGET`
+* Fix all: the reason each error has been skipped is kept with the stored results, as `integrity:skippedErrors` in the shape `REASON:identifier`, read back with them and displayed in the fix status of the error, so that an error skipped can be told from an error which was never fixed
+* UI: the administration panel displays the name and the version of the module
+* GraphQL: added the field `moduleVersion` to `contentIntegrity`, and the field `fixSkipReason` to the errors of the results of a scan
+
+#### <a name="v4-1-0"></a>4.1.0
 
 Required Jahia version: 8.1.5.0
 

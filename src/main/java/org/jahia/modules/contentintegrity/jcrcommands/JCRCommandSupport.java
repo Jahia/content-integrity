@@ -12,7 +12,7 @@ import org.jahia.api.settings.SettingsBean;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityService;
 import org.jahia.modules.contentintegrity.api.ExternalLogger;
-import org.jahia.modules.contentintegrity.services.ContentIntegrityResults;
+import org.jahia.modules.contentintegrity.api.ContentIntegrityResults;
 import org.jahia.osgi.BundleUtils;
 import org.jahia.services.content.JCRNodeWrapper;
 import org.jahia.services.content.JCRSessionWrapper;

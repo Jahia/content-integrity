@@ -10,7 +10,7 @@ import org.apache.karaf.shell.api.action.lifecycle.Service;
 import org.apache.karaf.shell.api.console.Session;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityService;
 import org.jahia.modules.contentintegrity.jcrcommands.completers.TestDateCompleter;
-import org.jahia.modules.contentintegrity.services.ContentIntegrityResults;
+import org.jahia.modules.contentintegrity.api.ContentIntegrityResults;
 import org.jahia.modules.contentintegrity.services.Utils;
 
 @Command(scope = "jcr", name = "integrity-printTestResults", description = "Reprints the result of some previous test")

@@ -1,5 +1,6 @@
 package org.jahia.modules.contentintegrity.services;
 
+import org.jahia.modules.contentintegrity.api.ContentIntegrityResults;
 import org.jahia.modules.contentintegrity.api.ExternalLogger;
 
 import java.util.ArrayList;

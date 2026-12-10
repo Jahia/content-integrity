@@ -255,6 +255,8 @@ public class LockSanityCheck extends AbstractContentIntegrityCheck implements Co
             node.unlock(matcher.group(3), " " + matcher.group(1) + " ");
         } catch (LockException e) {
             logger.debug("Impossible to unlock {}", node.getPath(), e);
+            // The node holds no JCR lock anymore, but the platform left its lock type: the type is removed by hand
+            removeLockTypeRaw(node, lockType);
         }
         // Read on the JCR node: the wrapper still tells the properties it had before the unlock
         final Node realNode = node.getRealNode();
@@ -263,6 +265,17 @@ public class LockSanityCheck extends AbstractContentIntegrityCheck implements Co
             if (StringUtils.equals(value.getString(), lockType)) return false;
         }
         return true;
+    }
+
+    /*
+     * Removes a lock type on a node which holds no JCR lock anymore: the type is removed at the Jackrabbit level, with
+     * the listeners disabled as the other lock fixes do, and the token of the lost lock goes when no type remains.
+     */
+    private static void removeLockTypeRaw(JCRNodeWrapper node, String lockType) throws RepositoryException {
+        RepairUtils.runWithListenersDisabled(() -> {
+            if (!RepairUtils.removePropertyValueRaw(node, J_LOCK_TYPES, lockType)) return;
+            if (!node.getRealNode().hasProperty(J_LOCK_TYPES)) RepairUtils.removePropertyRaw(node, J_LOCKTOKEN);
+        });
     }
 
     private void removeLockProperties(JCRNodeWrapper node) throws RepositoryException {
