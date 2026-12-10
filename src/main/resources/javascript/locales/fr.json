@@ -313,7 +313,8 @@
         "TAKES_VALUES": "{{count}} corrigées avec une valeur : ouvrez le panneau de leur nœud pour la saisir",
         "VALUES_NOT_TYPED": "{{count}} en attente d'une valeur : saisissez-la au-dessus de leur bouton Corriger",
         "VIRTUAL_NODE": "{{count}} sur un nœud virtuel, servi par un fournisseur externe tel qu'un point de montage",
-        "NODE_NOT_FOUND": "{{count}} dont le nœud n'existe plus, par exemple supprimé par la correction d'une autre erreur"
+        "NODE_NOT_FOUND": "{{count}} dont le nœud n'existe plus, par exemple supprimé par la correction d'une autre erreur",
+        "UNREADABLE_TARGET": "{{count}} dont les valeurs ne peuvent pas être lues pour les corriger, par exemple sur une traduction qui n'est plus publiée"
       },
       "failure": "{{check}} · {{type}} : {{count}}",
       "noMessage": "La correction s'est exécutée sans corriger l'erreur. Les détails sont dans jahia.log.",

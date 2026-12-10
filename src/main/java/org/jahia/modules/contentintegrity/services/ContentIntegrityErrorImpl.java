@@ -178,6 +178,9 @@ public class ContentIntegrityErrorImpl implements ContentIntegrityError {
     public void setFixFailed(boolean fixFailed) {
         this.fixFailed = fixFailed;
         if (!fixFailed) fixFailureMessage = null;
+        // A failed fix is not a skipped one: the chip of the error tells its failure, not the reason
+        // of an earlier fix of all the errors
+        if (fixFailed) setFixSkipReason(null);
     }
 
     @Override

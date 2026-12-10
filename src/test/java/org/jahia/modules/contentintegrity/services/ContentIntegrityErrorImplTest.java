@@ -37,6 +37,19 @@ public class ContentIntegrityErrorImplTest {
         assertThat(error.getFixSkipReason(), is("UNREADABLE_TARGET"));
     }
 
+    // The transitions of the outcome of a fix: a skipped error whose fix runs and fails is not
+    // skipped anymore, its failure is the outcome to tell
+    @Test
+    public void aSkippedErrorIsNotSkippedAnymoreOnceItsFixFails() {
+        final ContentIntegrityError error = restoreError();
+        error.setFixSkipReason("TAKES_VALUES");
+
+        error.setFixFailed(true);
+
+        assertThat(error.isFixFailed(), is(true));
+        assertThat(error.getFixSkipReason(), nullValue());
+    }
+
     private static ContentIntegrityError restoreError() {
         final Map<String, Object> extraInfos = new HashMap<>();
         return ContentIntegrityErrorImpl.restoreError("error-1", "/sites/mySite/home", "uuid", "jnt:page", null, "default", null,

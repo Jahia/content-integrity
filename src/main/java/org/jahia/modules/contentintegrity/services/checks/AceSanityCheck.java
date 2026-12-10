@@ -638,6 +638,10 @@ public class AceSanityCheck extends AbstractContentIntegrityCheck implements
         final JCRNodeWrapper node = ace.getParent().getParent();
         final String principal = ace.getPropertyAsString(J_PRINCIPAL);
         final JCRPropertyWrapper aceRoles = ace.getProperty(J_ROLES);
+        // Read before the fix empties the ACE: changeRoles removes an entry left without roles on some versions, as
+        // the sibling fixes do with the identifiers they read after their change
+        final String aceIdentifier = ace.getIdentifier();
+        final JCRNodeWrapper acl = ace.getParent();
         final Map<String, String> rolesRem = new HashMap<>();
         for (JCRValueWrapper r : aceRoles.getValues()) {
             rolesRem.put(r.getString(), "REMOVE");
@@ -649,8 +653,8 @@ public class AceSanityCheck extends AbstractContentIntegrityCheck implements
             node.saveSession();
             // The live copies of the roles of the invalid principal would stay otherwise: the published ACE only is
             // corrected, as the other ACE fixes do
-            if (JCRUtils.nodeExists(ace.getIdentifier(), JCRUtils.getSystemSession(LIVE_WORKSPACE, true))) {
-                RepairUtils.publishAclAsRoot(ace.getParent(), aclInSyncWithLive);
+            if (JCRUtils.nodeExists(aceIdentifier, JCRUtils.getSystemSession(LIVE_WORKSPACE, true))) {
+                RepairUtils.publishAclAsRoot(acl, aclInSyncWithLive);
             }
             return true;
         }

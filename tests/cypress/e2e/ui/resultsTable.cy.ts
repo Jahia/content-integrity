@@ -307,6 +307,9 @@ describe('Results table', () => {
         getRow(MISSING_LANGUAGE).within(() => cy.contains('Fixed').should('be.visible'));
         getRow(INCONSISTENT_LANGUAGE).within(() => cy.contains('Fixed').should('be.visible'));
         getRow(MISSING_TEMPLATE).within(() => cy.contains('Fixed').should('not.exist'));
+        // The error skipped with a value keeps the tag of the skip in its row, with its reason in the helper text
+        getResultsTable().find('span[title*="TAKES_VALUES"]').should('contain.text', 'Skipped')
+            .and('have.attr', 'title', 'Skipped by the fix of all the errors: TAKES_VALUES.');
 
         // The errors hidden by the filters are left as they are
         scan(`/sites/${SITE}`, CHECKS).then(results => {

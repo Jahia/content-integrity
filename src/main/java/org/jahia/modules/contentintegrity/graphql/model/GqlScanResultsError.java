@@ -91,9 +91,10 @@ public class GqlScanResultsError {
                             .map(GqlFixValuesDefinition::new)
                             .orElse(null);
                 } catch (RepositoryException e) {
-                    // The error is displayed without its values: the fix of all the errors skips it with the reason
-                    // UNREADABLE_TARGET
-                    logger.debug("Impossible to read the values which fix the error {}", error.getErrorID(), e);
+                    // The error is displayed as skipped rather than as a fix without values: the fix of all the
+                    // errors skips an unreadable target with the reason UNREADABLE_TARGET
+                    logger.warn("Impossible to read the values which fix the error {}", error.getErrorID(), e);
+                    error.setFixSkipReason("UNREADABLE_TARGET");
                 }
             }
         }

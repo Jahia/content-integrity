@@ -313,7 +313,8 @@
         "TAKES_VALUES": "{{count}} fixed with a value: open the panel of their node to type it",
         "VALUES_NOT_TYPED": "{{count}} waiting for a value: type it above their Fix button",
         "VIRTUAL_NODE": "{{count}} on a virtual node, served by an external provider such as a mount point",
-        "NODE_NOT_FOUND": "{{count}} whose node no longer exists, for example removed by the fix of another error"
+        "NODE_NOT_FOUND": "{{count}} whose node no longer exists, for example removed by the fix of another error",
+        "UNREADABLE_TARGET": "{{count}} whose values can't be read to fix them, for example on a translation which is not published anymore"
       },
       "failure": "{{check}} · {{type}}: {{count}}",
       "noMessage": "The fix has run without fixing the error. The details are in jahia.log.",
