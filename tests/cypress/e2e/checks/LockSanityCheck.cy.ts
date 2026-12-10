@@ -66,6 +66,10 @@ describe('LockSanityCheck on the locks of the workflows', () => {
         expectExtraInfo(expectError(results, 'LOCK_OF_UNKNOWN_PROCESS', `${LOCKS}/custom-lock-of-unknown-process`), 'lock-type', ' process-999999996 :custom');
     });
 
+    it('detects LOCK_OF_UNKNOWN_PROCESS on a node whose jcr lock was lost', () => {
+        expectExtraInfo(expectError(inWorkspace('default')(results), 'LOCK_OF_UNKNOWN_PROCESS', `${LOCKS}/lost-lock`), 'lock-type', ' publication-process-999999995 :validation');
+    });
+
     it('detects LOCK_PROPERTIES_IN_LIVE on the nodes published for the first time while a workflow locks them', () => {
         const live = inWorkspace('live')(results);
         // The workflow has ended: the node is unlocked in default, but its lock properties stay in live
@@ -93,6 +97,13 @@ describe('LockSanityCheck on the locks of the workflows', () => {
         });
         graphql('query($p: String!) { jcr { nodeByPath(path: $p) { lockTypes: property(name: "j:lockTypes") { values } } } }', {p: `${LOCKS}/unknown-process`})
             .its('jcr.nodeByPath.lockTypes').should('be.null');
+    });
+
+    it('fixes LOCK_OF_UNKNOWN_PROCESS on a node whose jcr lock was lost', () => {
+        fixAndVerify(LOCKS, CHECKS, 'EDIT', 'LOCK_OF_UNKNOWN_PROCESS', `${LOCKS}/lost-lock`);
+        // The type of the lost process, and the token with it, are removed although the node holds no JCR lock
+        graphql('query($p: String!) { jcr { nodeByPath(path: $p) { lockTypes: property(name: "j:lockTypes") { values } token: property(name: "j:locktoken") { value } } } }', {p: `${LOCKS}/lost-lock`})
+            .its('jcr.nodeByPath').should('deep.equal', {lockTypes: null, token: null});
     });
 
     it('fixes LOCK_PROPERTIES_IN_LIVE by removing the lock properties of the live node', () => {

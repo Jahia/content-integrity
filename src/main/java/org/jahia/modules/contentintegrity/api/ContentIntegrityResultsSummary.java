@@ -1,4 +1,4 @@
-package org.jahia.modules.contentintegrity.services;
+package org.jahia.modules.contentintegrity.api;
 
 /**
  * Stored results without their errors: what is known about them from the properties of their report node.

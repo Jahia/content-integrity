@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "resultsId": {"type": "string", "description": "The identifier of the stored results of the errors"},
+    "errorIds": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "The identifiers of the errors to fix. At most the maxErrorsPerFix setting, 20 by default"},
+    "values": {
+      "type": "object",
+      "description": "The values of the errors whose fix takes values, by error identifier, as integrity.error.get describes them",
+      "additionalProperties": {"type": "array", "items": {"type": "string"}}
+    }
+  },
+  "required": ["resultsId", "errorIds"],
+  "additionalProperties": false
+}

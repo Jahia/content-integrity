@@ -1,4 +1,4 @@
-package org.jahia.modules.contentintegrity.services;
+package org.jahia.modules.contentintegrity.api;
 
 public class ContentIntegrityReport {
 

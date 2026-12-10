@@ -9,13 +9,18 @@ import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityService;
 import org.jahia.modules.contentintegrity.services.Utils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import javax.jcr.RepositoryException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class GqlScanResultsError {
+
+    private static final Logger logger = LoggerFactory.getLogger(GqlScanResultsError.class);
 
     private final ContentIntegrityService service;
     private final ContentIntegrityError error;
@@ -79,11 +84,27 @@ public class GqlScanResultsError {
     public GqlFixValuesDefinition getFixValues() {
         if (!fixValuesRead) {
             fixValuesRead = true;
-            fixValues = error.isFixed() ? null : Optional.ofNullable(service.getFixValuesDefinition(error))
-                    .map(GqlFixValuesDefinition::new)
-                    .orElse(null);
+            fixValues = null;
+            if (!error.isFixed()) {
+                try {
+                    fixValues = Optional.ofNullable(service.getFixValuesDefinition(error))
+                            .map(GqlFixValuesDefinition::new)
+                            .orElse(null);
+                } catch (RepositoryException e) {
+                    // The error is displayed without its values: the fix of all the errors skips it with the reason
+                    // UNREADABLE_TARGET
+                    logger.debug("Impossible to read the values which fix the error {}", error.getErrorID(), e);
+                }
+            }
         }
         return fixValues;
+    }
+
+    @GraphQLField
+    @GraphQLDescription("Why the fix of all the errors has skipped the error, null if it was not skipped: NO_FIX, TAKES_VALUES, " +
+            "VIRTUAL_NODE, NODE_NOT_FOUND or UNREADABLE_TARGET. Kept with the stored results")
+    public String getFixSkipReason() {
+        return error.getFixSkipReason();
     }
 
     @GraphQLField

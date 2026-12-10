@@ -54,7 +54,7 @@
     <groupId>org.jahia.community</groupId>
     <artifactId>content-integrity</artifactId>
     <name>Content Integrity</name>
-    <version>4.1.1-SNAPSHOT</version>
+    <version>4.2.0-SNAPSHOT</version>
     <packaging>bundle</packaging>
     <description>Scans the JCR repository of a Jahia server to detect the inconsistent content, and fixes it</description>
 

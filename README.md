@@ -289,6 +289,13 @@ Fixes some errors of a scan, using the fix provided by the check which has detec
 
 Not every error type can be fixed automatically. When a check provides no fix for an error, the error is reported as impossible to fix.
 
+### MCP tools
+
+The module `content-integrity-mcp`, in the folder of the same name, adds the scans and the fixes to the
+MCP server of Jahia, `mcp-server`. An agent connected to the MCP server can then run a scan, read its
+errors and fix them. `content-integrity-mcp/README.md` lists the tools, their permissions and their
+settings.
+
 ## FAQ
 
 ### Scan interruption
