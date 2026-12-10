@@ -52,6 +52,8 @@
     "webpack-cli": "^5.1.4"
   },
   "resolutions": {
+    "glob": "14.0.9",
+    "globby": "11.1.0",
     "minimatch@npm:^9.0.4": "^11.0.10",
     "tar@npm:^7.5.7": "^8.1.0"
   },
