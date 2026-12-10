@@ -53,7 +53,7 @@ public class GqlFixAllErrorsResult {
     }
 
     @GraphQLField
-    @GraphQLDescription("Number of errors whose fix has failed")
+    @GraphQLDescription("Number of errors whose fix has failed, including the ones whose earlier fix failed and which are not fixed again")
     public int getFailed() {
         return failed;
     }

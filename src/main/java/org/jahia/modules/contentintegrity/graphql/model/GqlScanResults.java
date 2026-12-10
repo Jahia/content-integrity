@@ -271,6 +271,11 @@ public class GqlScanResults {
             return;
         }
         final FixSkipReason skipReason = getSkipReason(error);
+        if (skipReason != null && error.isFixFailed()) {
+            // Not run again, its earlier fix stays failed: counted as its chip tells it
+            result.addFailed(error);
+            return;
+        }
         if (skipReason != null) {
             // Stored with the results, so that the skipped errors can be told from the ones which were never fixed
             error.setFixSkipReason(skipReason);

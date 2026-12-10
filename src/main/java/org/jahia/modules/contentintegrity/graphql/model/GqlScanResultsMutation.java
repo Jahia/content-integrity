@@ -35,7 +35,8 @@ public class GqlScanResultsMutation {
 
     @GraphQLField
     @GraphQLDescription("Fixes all the errors matching the filters of these results, each with the fix of the check which has detected it. " +
-            "The errors whose check provides no fix, the ones fixed with values typed by an administrator, and the ones of a virtual node are skipped. " +
+            "The errors whose check provides no fix, the ones fixed with values typed by an administrator, and the ones of a virtual node are skipped, " +
+            "unless their earlier fix has failed: they are then counted as failed. " +
             "Requires the permission adminContentIntegrityFix")
     public GqlFixAllErrorsResult fixAllErrors() {
         return results.fixAllErrors();

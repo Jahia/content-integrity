@@ -21,7 +21,7 @@ Required Jahia version: 8.1.5.0
 * Fixed: the fix of `LOCK_OF_UNKNOWN_PROCESS` fails no more on a node which no lock holds anymore: the lock type left on it is removed, with the token of the lock once no type remains
 * Fixed: the fix of `INVALID_PRINCIPAL` publishes the access control list it has changed when it was the same in both workspaces, which corrects the published copies of the roles of the invalid principal too
 * Fixed: an error whose fix takes values, but whose values can't be described, was fixed into a failure by the fix of all the errors: it is skipped now, with the new reason `UNREADABLE_TARGET`
-* Fix all: the reason each error has been skipped is kept with the stored results, as `integrity:skippedErrors` in the shape `REASON:identifier`, read back with them and displayed in the fix status of the error, so that an error skipped can be told from an error which was never fixed
+* Fix all: the reason each error has been skipped is kept with the stored results, as `integrity:skippedErrors` in the shape `REASON:identifier`, read back with them and displayed in the fix status of the error, so that an error skipped can be told from an error which was never fixed. An error whose earlier fix failed, and which the fix of all the errors does not run again, is counted as failed and not as skipped, as its fix status tells
 * UI: the administration panel displays the name and the version of the module
 * GraphQL: added the field `moduleVersion` to `contentIntegrity`, and the field `fixSkipReason` to the errors of the results of a scan
 * Documentation: the PDF build of the documentation is removed (`yarn docs:pdf`, `README.pdf` and `docs/embedded-tests.pdf`): the Markdown pages are read on GitHub

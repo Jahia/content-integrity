@@ -1,4 +1,4 @@
-import {createTestSite, deleteTestSite, expectError, getErrors, graphql, runFixture, scan} from '../../support/integrity';
+import {createTestSite, deleteTestSite, expectError, fixError, getErrors, graphql, runFixture, scan} from '../../support/integrity';
 
 const SITE = 'ciApiFixAll';
 const CHECKS = ['JCRLanguagePropertyCheck', 'LockSanityCheck', 'PagesSanityCheck', 'PropertyDefinitionsSanityCheck'];
@@ -119,6 +119,26 @@ describe('Fix of all the errors matching filters', () => {
             getErrors(results.resultsId).then(errors => {
                 noFix.forEach(e => expect(errors.find(x => x.id === e.id)?.fixSkipReason, `${e.errorType} on ${e.nodePath}`).to.equal('NO_FIX'));
                 chosen.forEach(e => expect(errors.find(x => x.id === e.id)?.fixSkipReason, `${e.errorType} on ${e.nodePath}`).to.equal('TAKES_VALUES'));
+            });
+        });
+    });
+
+    it('counts as failed, and not as skipped, an error whose earlier fix has failed', () => {
+        scan(`/sites/${SITE}/contents/property-definitions`, ['PropertyDefinitionsSanityCheck']).then(results => {
+            const chosen = results.errors.filter(e => e.errorType === 'INVALID_VALUE_CONSTRAINT');
+            expect(chosen).to.have.length(2);
+            // Without values, the fix of an error fixed with values runs without fixing it
+            fixError(results.resultsId, chosen[0].id).its('fixed').should('be.false');
+            getErrors(results.resultsId).then(errors => expect(errors.find(e => e.id === chosen[0].id)?.fixFailed).to.be.true);
+            fixAll(results.resultsId, ['errorType;INVALID_VALUE_CONSTRAINT']).then(outcome => {
+                expect(outcome).to.deep.equal({fixed: 0, failed: 1, failedIds: [chosen[0].id], skipped: 1, alreadyFixed: 0});
+            });
+            fixAllReasons(results.resultsId, ['errorType;INVALID_VALUE_CONSTRAINT']).its('skippedReasons').should('deep.equal', [{reason: 'TAKES_VALUES', count: 1}]);
+            // Its chip still tells the failure, with no reason of a skip
+            getErrors(results.resultsId).then(errors => {
+                const failed = errors.find(e => e.id === chosen[0].id);
+                expect(failed?.fixFailed).to.be.true;
+                expect(failed?.fixSkipReason).to.be.null;
             });
         });
     });
