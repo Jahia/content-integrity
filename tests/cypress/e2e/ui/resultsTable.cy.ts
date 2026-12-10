@@ -175,7 +175,11 @@ describe('Results table', () => {
         getNodeRow(MISSING_TEMPLATE).find('button').filter((i, button) => button.title === `${MISSING_TEMPLATE}\nOpen in the JCR browser`).first().click();
         cy.get('@open').should('have.been.calledWith', 'about:blank', '_blank');
         cy.wrap(popup.location).its('href').should('match', /\/modules\/tools\/jcrBrowser\.jsp\?workspace=default&uuid=[0-9a-f-]+&toolAccessToken=.+/)
-            .then(href => cy.request(href).its('body').should('contain', 'missing-template'));
+            .then(href => {
+                // The JCR browser of Jahia 8.2.4 fails on a node without a version history, after it loaded the node by its uuid
+                const uuid = new URL(href, Cypress.config().baseUrl).searchParams.get('uuid');
+                cy.request(href).its('body').should('match', new RegExp(`missing-template|Node has no version history: ${uuid}`));
+            });
         cy.wrap(popup.close).should('not.have.been.called');
     });
 

@@ -50,6 +50,12 @@ describe('PropertyDefinitionsSanityCheck', () => {
             expectExtraInfo(error, 'declaring-type', 'jnt:frame');
         });
 
+        it('does not report the versioning properties, which Jahia 8.2.4 and later do not write', () => {
+            const versioning = results.errors.filter(e => e.errorType === 'EMPTY_MANDATORY_PROPERTY' &&
+                e.extraInfos.some(info => info.label === 'declaring-type' && ['mix:versionable', 'mix:simpleVersionable'].includes(info.value)));
+            expect(versioning, JSON.stringify(versioning.map(e => e.nodePath))).to.have.length(0);
+        });
+
         it('detects INVALID_VALUE_TYPE on a value whose type is not the type of the definition', () => {
             const error = expectError(results, 'INVALID_VALUE_TYPE', INVALID_VALUES);
             expectExtraInfo(error, 'property-name', 'ciTestNumber');

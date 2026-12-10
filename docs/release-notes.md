@@ -11,7 +11,14 @@
 
 ### Jahia 8
 
-#### <a name="latest"></a><a name="v4-1-0"></a>4.1.0
+#### <a name="latest"></a><a name="v4-1-1"></a>4.1.1
+
+Required Jahia version: 8.1.5.0
+
+* Fixed: on Jahia 8.2.4 and later, which write no JCR version, `PropertyDefinitionsSanityCheck` reported `EMPTY_MANDATORY_PROPERTY` for `jcr:versionHistory`, `jcr:baseVersion`, `jcr:predecessors` and `jcr:isCheckedOut` on each versionable node created since the upgrade. It skips these properties now when the JCR versions are not written, as it does on an external node
+* Fixed: `VersionHistoryCheck` reported a `FRAMEWORK_ERROR` on each versionable node without a version history, which every node created on Jahia 8.2.4 or later is. It skips such a node now
+
+#### <a name="v4-1-0"></a>4.1.0
 
 Required Jahia version: 8.1.5.0
 

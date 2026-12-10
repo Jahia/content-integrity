@@ -53,6 +53,12 @@ public class VersionHistoryCheck extends AbstractContentIntegrityCheck implement
     public ContentIntegrityErrorList checkIntegrityBeforeChildren(JCRNodeWrapper node) {
         final Node realNode = node.getRealNode();
         if (realNode instanceof ExternalNodeImpl || realNode instanceof ExtensionNode) return null;
+        try {
+            // Jahia 8.2.4 and later write no JCR version: a node created since then has no version history
+            if (!realNode.hasProperty(Constants.JCR_VERSIONHISTORY)) return null;
+        } catch (RepositoryException e) {
+            return createSingleError(createFrameworkError(node, "Impossible to read the version history of the node", e));
+        }
 
         final String identifier;
         try {

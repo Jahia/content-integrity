@@ -8,6 +8,7 @@ import {
     expectFixFails,
     expectNoError,
     fixAndVerify,
+    hasVersionHistory,
     resetCheckConfiguration,
     runFixture,
     scan
@@ -19,9 +20,15 @@ const CHECK = 'VersionHistoryCheck';
 const CHECKS = [CHECK];
 
 describe('VersionHistoryCheck', () => {
+    // Jahia 8.2.4 and later write no JCR version: the publications of the fixtures then create none
+    let versioned: boolean;
+
     before(() => {
         createTestSite(SITE);
         runFixture('checks/VersionHistoryCheck.groovy', {SITEKEY: SITE});
+        hasVersionHistory(`${ROOT}/many-versions`).then(v => {
+            versioned = v;
+        });
     });
 
     after(() => {
@@ -33,12 +40,21 @@ describe('VersionHistoryCheck', () => {
         expectCheckEnabled(CHECK, false);
     });
 
+    it('reports no FRAMEWORK_ERROR, even on a node without a version history', () => {
+        // On Jahia 8.2.4 and later, no node of the fixtures has a version history
+        scan(ROOT, CHECKS).then(results => expectNoError(results, 'FRAMEWORK_ERROR', /./));
+    });
+
     it('does not report a node with 4 versions with the default threshold', () => {
         scan(ROOT, CHECKS).then(results => expectNoError(results, 'TOO_MANY_VERSIONS', `${ROOT}/many-versions`));
     });
 
     describe('With a threshold of 2 versions', () => {
         before(() => configureCheck(CHECK, 'threshold', '2'));
+
+        beforeEach(function () {
+            if (!versioned) this.skip();
+        });
 
         after(() => resetCheckConfiguration(CHECK));
 
