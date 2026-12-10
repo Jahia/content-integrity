@@ -1,12 +1,12 @@
 package org.jahia.modules.contentintegrity.graphql.model;
 
-import org.jahia.modules.contentintegrity.api.FixSkipReason;
 import org.junit.Test;
 
 import java.util.Map;
 import java.util.stream.Collectors;
 
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.nullValue;
 import static org.junit.Assert.assertThat;
 
 public class GqlFixAllErrorsResultTest {
@@ -16,9 +16,9 @@ public class GqlFixAllErrorsResultTest {
     public void countsTheSkippedErrorsByReason() {
         final GqlFixAllErrorsResult result = new GqlFixAllErrorsResult();
 
-        result.addSkipped(FixSkipReason.NO_FIX);
-        result.addSkipped(FixSkipReason.NO_FIX);
-        result.addSkipped(FixSkipReason.UNREADABLE_TARGET);
+        result.addSkipped(GqlFixAllErrorsResult.SkipReason.NO_FIX);
+        result.addSkipped(GqlFixAllErrorsResult.SkipReason.NO_FIX);
+        result.addSkipped(GqlFixAllErrorsResult.SkipReason.UNREADABLE_TARGET);
 
         assertThat(result.getSkipped(), is(3));
         final Map<String, Integer> counts = result.getSkippedReasons().stream()

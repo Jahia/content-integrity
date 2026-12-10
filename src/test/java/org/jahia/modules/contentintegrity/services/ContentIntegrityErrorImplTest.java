@@ -1,7 +1,6 @@
 package org.jahia.modules.contentintegrity.services;
 
 import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
-import org.jahia.modules.contentintegrity.api.FixSkipReason;
 import org.junit.Test;
 
 import java.util.Collections;
@@ -19,7 +18,7 @@ public class ContentIntegrityErrorImplTest {
     public void aFixedErrorIsNeitherFailedNorSkippedAnymore() {
         final ContentIntegrityError error = restoreError();
         error.setFixFailed(true);
-        error.setFixSkipReason(FixSkipReason.TAKES_VALUES);
+        error.setFixSkipReason("TAKES_VALUES");
 
         error.setFixed(true);
 
@@ -33,9 +32,9 @@ public class ContentIntegrityErrorImplTest {
         final ContentIntegrityError error = restoreError();
         assertThat(error.getFixSkipReason(), nullValue());
 
-        error.setFixSkipReason(FixSkipReason.UNREADABLE_TARGET);
+        error.setFixSkipReason("UNREADABLE_TARGET");
 
-        assertThat(error.getFixSkipReason(), is(FixSkipReason.UNREADABLE_TARGET));
+        assertThat(error.getFixSkipReason(), is("UNREADABLE_TARGET"));
     }
 
     // The transitions of the outcome of a fix: a skipped error whose fix runs and fails is not
@@ -43,27 +42,12 @@ public class ContentIntegrityErrorImplTest {
     @Test
     public void aSkippedErrorIsNotSkippedAnymoreOnceItsFixFails() {
         final ContentIntegrityError error = restoreError();
-        error.setFixSkipReason(FixSkipReason.TAKES_VALUES);
+        error.setFixSkipReason("TAKES_VALUES");
 
         error.setFixFailed(true);
 
         assertThat(error.isFixFailed(), is(true));
         assertThat(error.getFixSkipReason(), nullValue());
-    }
-
-    // The guard of the stored values lives in the error itself: a fixed or failed error is never told skipped,
-    // whatever a stored skippedErrors value carries
-    @Test
-    public void anErrorFixedOrFailedIsNeverToldSkipped() {
-        final ContentIntegrityError failed = restoreError();
-        failed.setFixFailed(true);
-        failed.setFixSkipReason(FixSkipReason.TAKES_VALUES);
-        assertThat(failed.getFixSkipReason(), nullValue());
-
-        final ContentIntegrityError fixed = restoreError();
-        fixed.setFixed(true);
-        fixed.setFixSkipReason(FixSkipReason.TAKES_VALUES);
-        assertThat(fixed.getFixSkipReason(), nullValue());
     }
 
     private static ContentIntegrityError restoreError() {

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Regenerates the screenshots of the documentation of the checks, docs/img/checks/<check>.png,
-# <check>/<error type>.png and docs/img/ui-<name>.png: the workflow on-merge.yml runs it on every merge
-# to `master`, and it also serves a run by hand when the documentation needs new images. It rebuilds the demo (regenerate.sh, which deletes EVERY stored scan report: run it on a
+# <check>/<error type>.png and docs/img/ui-<name>.png, by hand when the documentation needs new
+# images: rebuilds the demo (regenerate.sh, which deletes EVERY stored scan report: run it on a
 # disposable Jahia which holds only the module under test), takes all the screenshots
 # (screenshots.sh), then removes the demo again (cleanup.sh --all-reports), so the server is left
 # as it was.

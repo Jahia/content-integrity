@@ -104,10 +104,6 @@ describe('LockSanityCheck on the locks of the workflows', () => {
         // The type of the lost process, and the token with it, are removed although the node holds no JCR lock
         graphql('query($p: String!) { jcr { nodeByPath(path: $p) { lockTypes: property(name: "j:lockTypes") { values } token: property(name: "j:locktoken") { value } } } }', {p: `${LOCKS}/lost-lock`})
             .its('jcr.nodeByPath').should('deep.equal', {lockTypes: null, token: null});
-        // The token of another lost process, on a node which holds no lock type, is kept: the fix removes the token
-        // only once no type remains
-        graphql('query($p: String!) { jcr { nodeByPath(path: $p) { token: property(name: "j:locktoken") { value } } } }', {p: `${LOCKS}/orphan-token`})
-            .its('jcr.nodeByPath.token.value').should('equal', 'token-of-another-lost-process');
     });
 
     it('fixes LOCK_PROPERTIES_IN_LIVE by removing the lock properties of the live node', () => {

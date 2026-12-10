@@ -133,21 +133,11 @@ jobs:
           git add docs/img
           if git diff --cached --quiet; then
             echo 'No screenshot changed: nothing to push'
-            exit 0
-          fi
-          git commit -m 'chore(ci): regenerate the screenshots of the documentation [skip ci]'
-          # A merge may have landed while the screenshots were taken: the commit is rebased on the
-          # current master before each push, and a rejected push retried, so the job does not end
-          # red on a race with another run
-          for attempt in 1 2 3; do
+          else
+            git commit -m 'chore(ci): regenerate the screenshots of the documentation [skip ci]'
+            # A merge may have landed while the screenshots were taken: rebase the commit on the
+            # current master before pushing it (the checkout is a detached HEAD)
             git fetch origin master
-            if ! git rebase origin/master; then
-              echo 'The rebase on origin/master conflicts: the screenshots of this merge need a regeneration'
-              exit 1
-            fi
-            if git push origin HEAD:master; then
-              exit 0
-            fi
-            echo "The push was rejected (attempt ${attempt} of 3): rebasing on the new master and pushing again"
-          done
-          exit 1
+            git rebase origin/master
+            git push origin HEAD:master
+          fi

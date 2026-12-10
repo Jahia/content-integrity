@@ -154,7 +154,6 @@
       "failed": "Non corrigée",
       "failedHelper": "La correction du contrôle n'a pas corrigé cette erreur. Elle doit être corrigée à la main.",
       "skippedHelper": "Ignorée par la correction de toutes les erreurs : {{reason}}.",
-      "skipped": "Ignorée",
       "fixCount": "Corriger {{count}} erreurs",
       "nodeHelper": "Corriger ensemble les erreurs du nœud : leurs valeurs sont enregistrées en une fois",
       "linkedHelper": "Les valeurs de ces erreurs sont enregistrées en une fois : le nœud n'est enregistré qu'une fois toutes ses propriétés obligatoires renseignées.",
@@ -206,7 +205,7 @@
       "LockSanityCheck": {
         "INCONSISTENT_LOCK": "Déverrouille le nœud et supprime ses propriétés de verrou. Une suppression en attente du nœud est annulée.",
         "DELETION_LOCK_ON_I18N": "Supprime le verrou de suppression du nœud de traduction.",
-        "LOCK_OF_UNKNOWN_PROCESS": "Libère le verrou du processus de workflow qui n'existe plus, comme le fait le workflow à sa fin. Le nœud est déverrouillé une fois qu'aucun autre verrou ne reste. Un type de verrou resté sur un nœud qu'aucun verrou ne tient plus est retiré, et le jeton du verrou part avec lui une fois qu'aucun type ne reste.",
+        "LOCK_OF_UNKNOWN_PROCESS": "Libère le verrou du processus de workflow qui n'existe plus, comme le fait le workflow à sa fin. Le nœud est déverrouillé une fois qu'aucun autre verrou ne reste. Un type de verrou resté sur un nœud qu'aucun verrou ne tient plus est retiré, avec le jeton du verrou.",
         "LOCK_PROPERTIES_IN_LIVE": "Supprime les propriétés j:lockTypes et j:locktoken du nœud live, qui n'est pas verrouillé."
       },
       "MarkForDeletionCheck": {

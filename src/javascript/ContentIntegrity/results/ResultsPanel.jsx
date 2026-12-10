@@ -518,10 +518,7 @@ export const ResultsPanel = ({requestedResultsId, refreshCount, isScanLocked, on
                                                     <TableBodyCell width="110px" textAlign="right" className={styles.fixStatusCell}>
                                                         <FixStatus error={{
                                                                        fixed: node.errors.every(e => e.fixed || fixStates[e.id] === FIX_STATES.FIXED),
-                                                                       fixFailed: node.errors.some(e => e.fixFailed && !fixStates[e.id]),
-                                                                       // The node is told skipped when every one of its errors is, with the reason of the first one
-                                                                       fixSkipReason: !node.errors.some(e => e.fixFailed || fixStates[e.id] || e.fixed) &&
-                                                                       node.errors.every(e => e.fixSkipReason) ? node.errors[0].fixSkipReason : null
+                                                                       fixFailed: node.errors.some(e => e.fixFailed && !fixStates[e.id])
                                                                    }}
                                                                    state={nodeFixState(node.errors, fixStates)}/>
                                                     </TableBodyCell>

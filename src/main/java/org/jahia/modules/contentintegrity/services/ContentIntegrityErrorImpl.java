@@ -5,7 +5,6 @@ import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.time.FastDateFormat;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityCheck;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
-import org.jahia.modules.contentintegrity.api.FixSkipReason;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
 import org.jahia.services.content.JCRNodeWrapper;
 import org.json.JSONException;
@@ -57,7 +56,7 @@ public class ContentIntegrityErrorImpl implements ContentIntegrityError {
     private boolean fixed = false;
     private boolean fixFailed = false;
     private String fixFailureMessage;
-    private FixSkipReason fixSkipReason;
+    private String fixSkipReason;
 
     private ContentIntegrityErrorImpl(String path, String uuid, String primaryType, String mixins, String workspace,
                                       String locale, ContentIntegrityErrorType errorType, String constraintMessage,
@@ -195,15 +194,12 @@ public class ContentIntegrityErrorImpl implements ContentIntegrityError {
     }
 
     @Override
-    public FixSkipReason getFixSkipReason() {
+    public String getFixSkipReason() {
         return fixSkipReason;
     }
 
     @Override
-    public void setFixSkipReason(FixSkipReason reason) {
-        // The guard of the two load paths and of the fix of all the errors lives here, once: an error fixed or failed
-        // is never told skipped, whatever the stored values carry
-        if ((fixed || fixFailed) && reason != null) return;
+    public void setFixSkipReason(String reason) {
         fixSkipReason = reason;
     }
 

@@ -16,12 +16,8 @@ import styles from './ContentIntegrity.scss';
  */
 export const ContentIntegrityAdmin = () => {
     const {t} = useTranslation('content-integrity');
-    const {data, error: versionError} = useQuery(GET_MODULE_VERSION);
+    const {data} = useQuery(GET_MODULE_VERSION);
     const moduleVersion = data?.integrity?.moduleVersion;
-    // The chip is left out when the version cannot be read, and the reason reaches the console of the browser
-    useEffect(() => {
-        if (versionError) console.error('The version of the module cannot be read', versionError);
-    }, [versionError]);
     const {execution, isRunning, isStarting, isStopping, error, start, stop} = useScanExecution();
     const [isDialogOpen, setDialogOpen] = useState(false);
     const [requestedResultsId, setRequestedResultsId] = useState(null);

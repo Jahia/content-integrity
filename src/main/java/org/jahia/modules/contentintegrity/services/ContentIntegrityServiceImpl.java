@@ -8,7 +8,6 @@ import org.jahia.exceptions.JahiaException;
 import org.jahia.exceptions.JahiaInitializationException;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityCheck;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
-import org.jahia.modules.contentintegrity.api.FixSkipReason;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorList;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityService;
 import org.jahia.modules.contentintegrity.api.ExternalLogger;
@@ -37,7 +36,6 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Semaphore;
 import java.util.function.Predicate;
@@ -698,10 +696,12 @@ public class ContentIntegrityServiceImpl implements ContentIntegrityService {
             final Set<String> failedErrors = ResultsStore.loadFailedErrors(id);
             loaded.getErrors().stream().filter(e -> !e.isFixed() && fixedErrors.contains(e.getErrorID())).forEach(e -> e.setFixed(true));
             loaded.getErrors().stream().filter(e -> !e.isFixed() && failedErrors.contains(e.getErrorID())).forEach(e -> e.setFixFailed(true));
-            final Map<String, FixSkipReason> skippedErrors = ResultsStore.loadSkippedErrors(id);
+            final Map<String, Set<String>> skippedErrors = ResultsStore.loadSkippedErrors(id);
             loaded.getErrors().stream()
-                    .filter(e -> !e.isFixed())
-                    .forEach(e -> Optional.ofNullable(skippedErrors.get(e.getErrorID())).ifPresent(e::setFixSkipReason));
+                    .filter(e -> !e.isFixed() && !e.isFixFailed())
+                    .forEach(e -> skippedErrors.forEach((reason, ids) -> {
+                        if (ids.contains(e.getErrorID())) e.setFixSkipReason(reason);
+                    }));
             return loaded;
         }
         final ContentIntegrityResults results = ResultsStore.load(id);

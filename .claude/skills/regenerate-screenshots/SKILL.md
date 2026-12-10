@@ -82,7 +82,7 @@ On any server, the current one included:
 ## Afterwards
 
 Check the diff of `docs/img/checks`: only the expected images are added or changed. They are a preview: the workflow
-regenerates and commits them on the merge to `master`. Commit them by hand, separately from the code, only when asked to.
+regenerates and commits them on the push. Commit them by hand, separately from the code, only when asked to.
 
 Before the commit, when the server holds other content, read the text of every new image (an OCR, such as the Vision
 framework of macOS) and search it for the names of the other sites and modules of the inventory, and for the paths
