@@ -25,6 +25,30 @@ jobs:
           nexus_username: ${{ secrets.NEXUS_USERNAME }}
           nexus_password: ${{ secrets.NEXUS_PASSWORD }}
 
+  # The MCP tools, in content-integrity-mcp/, need Java 17 and the content-integrity of this branch
+  build-mcp-tools:
+    name: Build the MCP tools
+    runs-on: [self-hosted, default]
+    env:
+      NEXUS_INTERNAL_URL: ${{ secrets.NEXUS_INTERNAL_URL }}
+      NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
+      NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
+    container:
+      image: ghcr.io/jahia/jahia-docker-mvn-cache:17-jdk-noble-mvn-loaded
+      credentials:
+        username: ${{ secrets.GH_PACKAGES_USERNAME }}
+        password: ${{ secrets.GH_PACKAGES_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install content-integrity in the local repository
+        run: mvn -B -ntp -s .github/maven.settings.xml install -DskipTests
+      - name: Build and test content-integrity-mcp
+        run: mvn -B -ntp -s .github/maven.settings.xml verify -f content-integrity-mcp/pom.xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: content-integrity-mcp
+          path: content-integrity-mcp/target/content-integrity-mcp-*.jar
+
   integration-tests-standalone:
     uses: Jahia/jahia-modules-action/.github/workflows/reusable-integration-tests.yml@v2
     needs: build
