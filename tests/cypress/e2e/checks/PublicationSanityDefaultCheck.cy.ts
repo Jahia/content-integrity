@@ -61,7 +61,7 @@ describe('PublicationSanityDefaultCheck', () => {
     });
 
     describe('Fix', () => {
-        ['DIFFERENT_PATH:moved-in-live', 'PATH_CONFLICT:path-conflict', 'DIFFERENT_PT:different-primary-type'].forEach(entry => {
+        ['PATH_CONFLICT:path-conflict', 'DIFFERENT_PT:different-primary-type'].forEach(entry => {
             const [errorType, name] = entry.split(':');
             it(`provides no fix for ${errorType}`, () => {
                 expectNoFix(ROOT, CHECKS, 'EDIT', errorType, `${ROOT}/${name}`);
@@ -70,6 +70,17 @@ describe('PublicationSanityDefaultCheck', () => {
 
         it('provides no fix for DIFFERENT_PATH_POTENTIAL_FP', () => {
             expectNoFix(`${ROOT}/moved-in-live`, CHECKS, 'EDIT', 'DIFFERENT_PATH_POTENTIAL_FP', `${ROOT}/moved-in-live`);
+        });
+
+        // Run after the test of DIFFERENT_PATH_POTENTIAL_FP, which needs the error
+        it('fixes DIFFERENT_PATH by marking the node as modified, so that it can be published again, without publishing it', () => {
+            const livePath = (): Cypress.Chainable<string> =>
+                graphql(`{ jcr(workspace: LIVE) { nodeById(uuid: "${results.errors.find(e => e.errorType === 'DIFFERENT_PATH').nodeId}") { path } } }`)
+                    .its('jcr.nodeById.path');
+            fixFromTwoScans(ROOT, CHECKS, 'EDIT', 'DIFFERENT_PATH', `${ROOT}/moved-in-live`);
+            graphql(`{ jcr { nodeByPath(path: "${ROOT}/moved-in-live") { aggregatedPublicationInfo(language: "en") { publicationStatus } } } }`)
+                .its('jcr.nodeByPath.aggregatedPublicationInfo.publicationStatus').should('equal', 'MODIFIED');
+            livePath().should('equal', `${ROOT}/live-destination/moved-in-live`);
         });
 
         it('fixes NO_LIVE_NODE on an auto-published node by publishing it without the content it references', () => {

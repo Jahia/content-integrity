@@ -171,7 +171,7 @@
       "AceSanityCheck": {
         "NO_PRINCIPAL": "Sets the chosen user or group as the principal of the access control entry.",
         "NO_ROLES_PROP": "Sets the chosen roles on the access control entry.",
-        "INVALID_PRINCIPAL": "Removes the roles granted to this principal on the node, then publishes the access control list when it was in sync with live. An access control list which held other unpublished changes is left to its publication.",
+        "INVALID_PRINCIPAL": "Removes the roles granted to this principal on the node, then publishes the access control list when it differed from live by the entries of this principal only. In live, publishes the access control list of the default workspace, fixed there first if needed. An access control list which held other unpublished changes is left to its publication. On an external entry, removes the roles of its sources granted to this principal, and fails when none grants them.",
         "NO_ACE_TYPE_PROP": "Deletes the access control entry. A regular entry deleted in the default workspace has its access control list published again, an external entry is deleted in both workspaces.",
         "INVALID_ACE_TYPE_PROP": "Deletes the access control entry. A regular entry deleted in the default workspace has its access control list published again, an external entry is deleted in both workspaces.",
         "NO_SOURCE_ACE_PROP": "Deletes the access control entry. A regular entry deleted in the default workspace has its access control list published again, an external entry is deleted in both workspaces.",
@@ -183,7 +183,9 @@
         "MISSING_EXTERNAL_ACE": "Saves the access control entry again, so that Jahia creates its missing external entry, then publishes the access control list if the entry is published.",
         "INVALID_NODENAME": "Renames the access control entry after its type and its principal. Not fixed when another entry already has this name.",
         "INVALID_ROLES_PROP": "Deletes the external access control entry, then saves its source entries again, so that Jahia creates the right external entries.",
-        "ROLE_DOESNT_EXIST": "Removes the roles which don't exist from the access control entry. The entry is deleted when no role is left, and an external entry is always deleted."
+        "ROLE_DOESNT_EXIST": "Removes the roles which don't exist from the access control entry. The entry is deleted when no role is left, and an external entry is always deleted.",
+        "DUPLICATED_REF_SRC_ACE": "Keeps each source entry once in the external access control entry.",
+        "MISSING_SITE_PRIVILEGED_GRP_MEMBER": "Adds the principal to the members of the group site-privileged of the site, in both workspaces."
       },
       "BinaryPropertiesSanityCheck": {
         "INVALID_BINARY": "Deletes the file whose binary is missing. When the binary property is not held by the content of a file, only the property is removed, or its node when the property is mandatory and the node has no sub-node. This can't be undone: restore the binary from a backup instead if it matters."
@@ -226,9 +228,11 @@
       "PropertyDefinitionsSanityCheck": {
         "UNDECLARED_PROPERTY": "Removes the property, which the node types no longer declare. Its value is lost.",
         "EMPTY_MANDATORY_PROPERTY": "Sets the property to the typed value, or to the default value of its definition.",
-        "INVALID_VALUE_CONSTRAINT": "Replaces the invalid value with the typed one, or with the default value of the definition. The other values of a multiple property are kept."
+        "INVALID_VALUE_CONSTRAINT": "Replaces the invalid value with the typed one, or with the default value of the definition. The other values of a multiple property are kept.",
+        "INVALID_VALUE_TYPE": "Converts the value to the type of its definition when its text is kept, such as the number 6 for a string. Otherwise the value has to be fixed by hand."
       },
       "PublicationSanityDefaultCheck": {
+        "DIFFERENT_PATH": "Marks the node as modified, so that it can be published again, which moves the live node to its path. Nothing is published.",
         "NO_LIVE_NODE": "Marks the node as not published. A node published automatically, or the content of a module, is published again instead, without its references and its sub-nodes."
       },
       "PublicationSanityLiveCheck": {

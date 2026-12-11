@@ -1,5 +1,8 @@
 // Fixtures of UnreadablePublicationStatusCheck, under /sites/SITEKEY/contents/unreadable-publication-status
-// - UNREADABLE_PUBLICATION_STATUS: in live, a translation node in German, a language which is not active on the site
+// - UNREADABLE_PUBLICATION_STATUS: in live, a translation node in German, a language which is not active on the site, on a
+//   node deleted from default (deleted-in-default): the publication service reads the live node in German
+// - translated-in-inactive-language: the same German translation on a node which exists in default, which the publication
+//   service does not read in live: not reported
 import org.jahia.bin.filters.jcr.JcrSessionFilter
 import org.jahia.osgi.BundleUtils
 import org.jahia.services.content.JCRObservationManager
@@ -28,6 +31,7 @@ def contents = session.getNode("/sites/SITEKEY/contents")
 def folder = contents.addNode("unreadable-publication-status", "jnt:contentFolder")
 folder.addNode("translated-in-inactive-language", "jnt:text").setProperty("text", "English")
 folder.addNode("translated-in-active-language", "jnt:text").setProperty("text", "English")
+folder.addNode("deleted-in-default", "jnt:text").setProperty("text", "English")
 session.save()
 def factory = BundleUtils.getOsgiService(JCRSessionFactory.class, null)
 def user = factory.getCurrentUser()
@@ -41,11 +45,17 @@ try {
 JCRObservationManager.setAllEventListenersDisabled(true)
 try {
     def live = factory.getCurrentSystemSession("live", null, null)
-    def text = live.getNode(folder.getPath() + "/translated-in-inactive-language").getRealNode()
-    def translation = text.addNode("j:translation_de", "jnt:translation")
-    translation.setProperty("jcr:language", "de")
-    translation.setProperty("text", "Deutsch")
-    text.getSession().save()
+    ["translated-in-inactive-language", "deleted-in-default"].each { name ->
+        def text = live.getNode(folder.getPath() + "/" + name).getRealNode()
+        def translation = text.addNode("j:translation_de", "jnt:translation")
+        translation.setProperty("jcr:language", "de")
+        translation.setProperty("text", "Deutsch")
+        text.getSession().save()
+    }
+    def deleted = factory.getCurrentSystemSession("default", null, null).getNode(folder.getPath() + "/deleted-in-default").getRealNode()
+    def defaultSession = deleted.getSession()
+    deleted.remove()
+    defaultSession.save()
 } finally {
     JCRObservationManager.setAllEventListenersDisabled(false)
 }

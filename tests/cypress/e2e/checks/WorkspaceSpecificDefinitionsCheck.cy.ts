@@ -35,11 +35,18 @@ describe('WorkspaceSpecificDefinitionsCheck', () => {
             });
         });
 
-        it('detects UNEXPECTED_PROP_VALUE on a live node with a WIP status other than DISABLED', () => {
+        it('detects UNEXPECTED_PROP_VALUE on a live node with the WIP status ALL_CONTENT', () => {
             scan(ROOT, CHECKS, 'LIVE').then(results => {
                 const error = expectError(results, 'UNEXPECTED_PROP_VALUE', `${ROOT}/unexpected-property-value`);
                 expectExtraInfo(error, 'unexpected-prop', 'j:workInProgressStatus');
                 expectExtraInfo(error, 'unexpected-prop-value', 'ALL_CONTENT');
+            });
+        });
+
+        it('does not report the WIP statuses DISABLED and LANGUAGES, which the publication copies to live', () => {
+            scan(ROOT, CHECKS, 'LIVE').then(results => {
+                expectNoError(results, 'UNEXPECTED_PROP_VALUE', `${ROOT}/published-wip-disabled`);
+                expectNoError(results, 'UNEXPECTED_PROP_VALUE', `${ROOT}/published-wip-languages`);
             });
         });
 

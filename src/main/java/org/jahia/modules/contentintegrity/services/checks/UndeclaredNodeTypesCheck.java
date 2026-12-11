@@ -25,10 +25,13 @@ import javax.jcr.Node;
 import javax.jcr.NodeIterator;
 import javax.jcr.PropertyIterator;
 import javax.jcr.RepositoryException;
+import javax.jcr.Value;
 import javax.jcr.nodetype.NoSuchNodeTypeException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -185,7 +188,26 @@ public class UndeclaredNodeTypesCheck extends AbstractContentIntegrityCheck impl
         private long references;
     }
 
-    private ExtendedNodeTypeWrapper getNodeType(String type) {
+    /**
+     * The first type of the node, its primary type then its mixins, which this check reports, with its error type, for
+     * example "mi2nt:item (GHOST_NODE_TYPE)". Null when all the types of the node are declared. The real node is read,
+     * since the Jahia API can't load a node whose type is undeclared.
+     */
+    public static String describeUndeclaredType(Node realNode) throws RepositoryException {
+        final List<String> types = new ArrayList<>();
+        types.add(realNode.getProperty(JCR_PRIMARYTYPE).getString());
+        if (realNode.hasProperty(JCR_MIXINTYPES)) {
+            for (Value value : realNode.getProperty(JCR_MIXINTYPES).getValues()) types.add(value.getString());
+        }
+        for (String type : types) {
+            final ExtendedNodeTypeWrapper nodeType = getNodeType(type);
+            if (nodeType.isGhostType()) return String.format("%s (%s)", type, GHOST_NODE_TYPE);
+            if (nodeType.getWrappedNT() == null) return String.format("%s (%s)", type, UNDECLARED_NODE_TYPE);
+        }
+        return null;
+    }
+
+    private static ExtendedNodeTypeWrapper getNodeType(String type) {
         try {
             final ExtendedNodeType nodeType = BundleUtils.getOsgiService(NodeTypeRegistry.class, null).getNodeType(type);
             final JahiaTemplatesPackage templatePackage = nodeType.getTemplatePackage();

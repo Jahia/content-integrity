@@ -5,7 +5,8 @@
 // - WIP_MISSING_PROP: the status LANGUAGES without j:workInProgressLanguages
 // - WIP_UNEXPECTED_PROP: the status ALL_CONTENT with j:workInProgressLanguages
 // - WIP_INCONSISTENT_STATUS_PROP: an unknown status
-// - WIP_IN_LIVE: a published node with a WIP status in the live workspace
+// - WIP_IN_LIVE: a published node with the status ALL_CONTENT in the live workspace, which the publication never copies
+// Not reported in live: the statuses DISABLED and LANGUAGES, which the publication copies from default
 // Not reported: the WIP properties of a node created in Content Editor, the status DISABLED, or ALL_CONTENT when
 // wip.checkbox.checked is true, with an empty j:workInProgressLanguages (WIPService.createWipPropertiesOnNewNode)
 import org.jahia.bin.filters.jcr.JcrSessionFilter
@@ -38,8 +39,12 @@ def session = factory.getCurrentSystemSession("default", Locale.ENGLISH, null)
 def contents = session.getNode("/sites/SITEKEY/contents")
 def folder = contents.addNode("wip", "jnt:contentFolder")
 ["on-translation", "legacy-format", "unexpected-language", "missing-languages", "unexpected-languages", "inconsistent-status", "in-live", "valid-wip",
- "created-wip-disabled", "created-wip-all-content"]
+ "created-wip-disabled", "created-wip-all-content", "published-wip-disabled", "published-wip-languages"]
         .each { folder.addNode(it, "jnt:text").setProperty("text", it) }
+folder.getNode("published-wip-disabled").setProperty("j:workInProgressStatus", "DISABLED")
+folder.getNode("published-wip-disabled").setProperty("j:workInProgressLanguages", new String[0])
+folder.getNode("published-wip-languages").setProperty("j:workInProgressStatus", "LANGUAGES")
+folder.getNode("published-wip-languages").setProperty("j:workInProgressLanguages", ["fr"] as String[])
 session.save()
 def user = factory.getCurrentUser()
 factory.setCurrentUser(BundleUtils.getOsgiService(JahiaUserManagerService.class, null).lookupRootUser().getJahiaUser())

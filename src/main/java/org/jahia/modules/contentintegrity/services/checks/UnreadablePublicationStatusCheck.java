@@ -14,6 +14,7 @@ import javax.jcr.Node;
 import javax.jcr.NodeIterator;
 import javax.jcr.RepositoryException;
 
+import static org.jahia.modules.contentintegrity.api.Constants.EDIT_WORKSPACE;
 import static org.jahia.modules.contentintegrity.api.Constants.JAHIA_MIX_I18N;
 import static org.jahia.modules.contentintegrity.api.Constants.TRANSLATION_NODE_PREFIX;
 
@@ -31,6 +32,13 @@ public class UnreadablePublicationStatusCheck extends AbstractContentIntegrityCh
         try {
             final ContentIntegrityErrorList errors = createEmptyErrorsList();
             final String nodeId = node.getIdentifier();
+            // The publication service reads a live node in a language only when the node does not exist in default
+            // (ComplexPublicationServiceImpl.convert, status DELETED). Otherwise, a live node which can't be read in a
+            // language is the regular state of Jahia: translation unpublished, language not active in live, visibility
+            // conditions, missing mandatory property in a mandatory language.
+            if (JCRUtils.isInLiveWorkspace(node) && JCRUtils.nodeExists(nodeId, JCRUtils.getSystemSession(EDIT_WORKSPACE, false))) {
+                return errors;
+            }
             final NodeIterator translationNodes = node.getNodes(TRANSLATION_NODE_PREFIX + "*");
 
             while (translationNodes.hasNext()) {

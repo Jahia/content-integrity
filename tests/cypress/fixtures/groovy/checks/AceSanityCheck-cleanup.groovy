@@ -1,4 +1,4 @@
-// Deletes the users created by the AceSanityCheck fixtures
+// Deletes the users and the role created by the AceSanityCheck fixtures
 import org.jahia.bin.filters.jcr.JcrSessionFilter
 import org.jahia.osgi.BundleUtils
 import org.jahia.services.content.JCRSessionFactory
@@ -11,5 +11,6 @@ def userManager = BundleUtils.getOsgiService(JahiaUserManagerService.class, null
     def user = userManager.lookupUser("ci-SITEKEY-" + suffix, session)
     if (user != null) userManager.deleteUser(user.getPath(), session)
 }
+if (session.nodeExists("/roles/ci-SITEKEY-missing-scope")) session.getNode("/roles/ci-SITEKEY-missing-scope").remove()
 session.save()
 JcrSessionFilter.endRequest()

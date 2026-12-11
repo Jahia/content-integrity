@@ -50,8 +50,16 @@ describe('WipSanityCheck', () => {
             expect(results.errors.filter(e => e.nodePath === `${ROOT}/valid-wip`)).to.have.length(0);
         });
 
-        it('detects WIP_IN_LIVE on a live node with a WIP status', () => {
+        it('detects WIP_IN_LIVE on a live node with the status ALL_CONTENT', () => {
             scan(ROOT, CHECKS, 'LIVE').then(r => expectError(r, 'WIP_IN_LIVE', `${ROOT}/in-live`));
+        });
+
+        it('does not report in live the WIP properties copied by the publication', () => {
+            scan(ROOT, CHECKS, 'LIVE').then(r => {
+                [`${ROOT}/published-wip-disabled`, `${ROOT}/published-wip-languages`].forEach(path => {
+                    expect(r.errors.filter(e => e.nodePath === path).map(e => e.errorType), path).to.deep.equal([]);
+                });
+            });
         });
     });
 

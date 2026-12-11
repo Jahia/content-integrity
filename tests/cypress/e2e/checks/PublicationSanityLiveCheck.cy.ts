@@ -7,6 +7,9 @@ import {
     expectNoFix,
     expectNoError,
     fixAndVerify,
+    fixError,
+    graphql,
+    nodeExists,
     resetCheckConfiguration,
     runFixture,
     scan,
@@ -101,12 +104,91 @@ describe('PublicationSanityLiveCheck', () => {
             fixAndVerify(ROOT, CHECKS, 'LIVE', 'NO_DEFAULT_NODE', `${ROOT}/no-default-node`);
         });
 
+        it('does not fix NO_DEFAULT_NODE when another node uses the path in default, and tells why', () => {
+            const path = `${ROOT}/path-taken-in-default`;
+            scan(ROOT, CHECKS, 'LIVE').then(results => {
+                const error = expectError(results, 'NO_DEFAULT_NODE', path);
+                fixError(results.resultsId, error.id).then(result => {
+                    expect(result.fixed, 'Fix of NO_DEFAULT_NODE').to.be.false;
+                    expect(result.message).to.contain('is used in default by another node');
+                });
+            });
+            scan(ROOT, CHECKS, 'LIVE').then(results => expectError(results, 'NO_DEFAULT_NODE', path));
+        });
+
+        it('does not fix NO_DEFAULT_NODE on the translation of a node whose type is not declared, which it would copy too', () => {
+            const path = `${ROOT}/ghost-type/j:translation_en`;
+            scan(ROOT, CHECKS, 'LIVE').then(results => {
+                const error = expectError(results, 'NO_DEFAULT_NODE', path);
+                fixError(results.resultsId, error.id).then(result => {
+                    expect(result.fixed, 'Fix of NO_DEFAULT_NODE').to.be.false;
+                    expect(result.message).to.contain('The parent node, which the fix creates in default too, has the type jnt:ciTestLiveGhost (GHOST_NODE_TYPE), which is not declared');
+                });
+            });
+            scan(ROOT, CHECKS, 'LIVE').then(results => expectError(results, 'NO_DEFAULT_NODE', `${ROOT}/ghost-type`));
+        });
+
+        it('does not fix NO_DEFAULT_NODE on a node whose type is not declared, and tells why', () => {
+            const path = `${ROOT}/ghost-type`;
+            scan(ROOT, CHECKS, 'LIVE').then(results => {
+                const error = expectError(results, 'NO_DEFAULT_NODE', path);
+                fixError(results.resultsId, error.id).then(result => {
+                    expect(result.fixed, 'Fix of NO_DEFAULT_NODE').to.be.false;
+                    expect(result.message).to.contain('The node has the type jnt:ciTestLiveGhost (GHOST_NODE_TYPE), which is not declared');
+                });
+            });
+            scan(ROOT, CHECKS, 'LIVE').then(results => expectError(results, 'NO_DEFAULT_NODE', path));
+        });
+
         it('fixes UNEXPECTED_UGC', () => {
             fixAndVerify(ROOT, CHECKS, 'LIVE', 'UNEXPECTED_UGC', `${ROOT}/unexpected-ugc`);
         });
 
         it('fixes INCONSISTENT_UGC', () => {
             fixAndVerify(ROOT, CHECKS, 'LIVE', 'INCONSISTENT_UGC', `${ROOT}/inconsistent-ugc`);
+        });
+    });
+
+    /**
+     * The fix of all the errors fixes NO_DEFAULT_NODE after the other errors of live: the node copied to default is
+     * already fixed in live, and a node deleted by another fix is not copied.
+     */
+    describe('Fix of all the errors', () => {
+        type FixAllResult = { fixed: number; failed: number; skipped: number };
+        const fixAll = (resultsId: string): Cypress.Chainable<FixAllResult> =>
+            graphql('mutation($id: String!) { integrity: contentIntegrity { results: scanResultsDetails(id: $id) { fixAll: fixAllErrors { fixed failed skipped } } } }',
+                {id: resultsId}).then(data => data.integrity.results.fixAll as FixAllResult);
+
+        it('fixes the broken reference in live before it copies the node to default', () => {
+            const path = `${ROOT}/fix-all-broken-ref`;
+            const checks = [CHECK, 'ReferencesSanityCheck'];
+            scan(path, checks, 'LIVE').then(results => {
+                expectError(results, 'NO_DEFAULT_NODE', path);
+                expectError(results, 'BROKEN_REF', path);
+                fixAll(results.resultsId).then(outcome => expect(outcome).to.deep.include({fixed: 2, failed: 0}));
+            });
+            scan(path, checks, 'LIVE').then(results => expect(results.errors).to.be.empty);
+            // Copied to default without the broken reference
+            scan(path, checks).then(results => {
+                expect(results.errors.map(e => e.nodePath)).to.not.include(path);
+            });
+            nodeExists(path).should('be.true');
+        });
+
+        it('deletes the node of a ghost type named in types-to-fix, instead of failing to copy it to default', () => {
+            const path = `${ROOT}/fix-all-ghost-type`;
+            const checks = [CHECK, 'UndeclaredNodeTypesCheck'];
+            configureCheck('UndeclaredNodeTypesCheck', 'types-to-fix', 'jnt:ciTestLiveGhost');
+            scan(path, checks, 'LIVE').then(results => {
+                expectError(results, 'NO_DEFAULT_NODE', path);
+                expectError(results, 'GHOST_NODE_TYPE', path);
+                // The translation node goes with the node, its NO_DEFAULT_NODE is skipped as well
+                fixAll(results.resultsId).then(outcome => expect(outcome).to.deep.include({fixed: 1, failed: 0}));
+            });
+            scan(`${ROOT}`, checks, 'LIVE').then(results => {
+                expect(results.errors.map(e => e.nodePath).filter(p => p.startsWith(path))).to.be.empty;
+            });
+            resetCheckConfiguration('UndeclaredNodeTypesCheck');
         });
     });
 });

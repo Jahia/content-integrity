@@ -46,8 +46,14 @@ public class WipSanityCheck extends AbstractContentIntegrityCheck implements Con
     @Override
     public ContentIntegrityErrorList checkIntegrityBeforeChildren(JCRNodeWrapper node) {
         try {
-            // The work in progress state is an editing state: no WIP property is expected in live
             if (JCRUtils.isInLiveWorkspace(node)) {
+                // A publication copies the WIP properties of the default node to live (JCRPublicationService), and skips
+                // only a node whose status is ALL_CONTENT, checked on the content node: the other WIP properties in live
+                // are left there by the platform, and come back at the next publication if removed
+                if (node.isNodeType(JAHIANT_TRANSLATION) || !node.hasProperty(WORKINPROGRESS_STATUS)
+                        || !WORKINPROGRESS_STATUS_ALLCONTENT.equals(node.getProperty(WORKINPROGRESS_STATUS).getString())) {
+                    return null;
+                }
                 final List<String> liveWipProperties = new ArrayList<>();
                 for (String p : UNEXPECTED_PROPS_ON_I18N) {
                     if (node.hasProperty(p)) liveWipProperties.add(p);

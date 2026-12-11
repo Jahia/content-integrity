@@ -130,6 +130,30 @@ public final class RepairUtils {
     }
 
     /**
+     * Replaces a property at the Jackrabbit level by the given values, typed by them, then saves: the property is removed
+     * and written again in a single save, which is discarded if the new values can't be written, so that the property
+     * is never lost. The node must be a Jackrabbit node.
+     */
+    public static void replacePropertyRaw(Node realNode, String propertyName, Value[] values, boolean multiple) throws RepositoryException {
+        try {
+            if (realNode.hasProperty(propertyName)) {
+                if (realNode instanceof NodeImpl) {
+                    final Name name = ((PropertyImpl) realNode.getProperty(propertyName)).getQName();
+                    invoke(realNode, "removeChildProperty", Name.class, name);
+                } else {
+                    realNode.getProperty(propertyName).remove();
+                }
+            }
+            if (multiple) realNode.setProperty(propertyName, values);
+            else realNode.setProperty(propertyName, values[0]);
+            realNode.getSession().save();
+        } catch (RepositoryException | RuntimeException e) {
+            realNode.getSession().refresh(false);
+            throw e;
+        }
+    }
+
+    /**
      * Removes one value of a multiple property at the Jackrabbit level, then saves. The property is removed when its
      * last value goes.
      *
@@ -203,11 +227,21 @@ public final class RepairUtils {
      * which awaits a review.
      */
     public static boolean isAclInSyncWithLive(JCRNodeWrapper node) throws RepositoryException {
+        return isAclInSyncWithLive(node, null);
+    }
+
+    /**
+     * As {@link #isAclInSyncWithLive(JCRNodeWrapper)}, without the entries of a principal in either workspace: true when
+     * publishing the ACL changes in live the entries of this principal only. A fix which removes the roles of a principal
+     * can publish them, even once its change is already saved in the default workspace.
+     */
+    public static boolean isAclInSyncWithLive(JCRNodeWrapper node, String ignoredPrincipal) throws RepositoryException {
         final JCRSessionWrapper liveSession = JCRUtils.getSystemSession(Constants.LIVE_WORKSPACE, true);
         if (liveSession == null || !JCRUtils.nodeExists(node.getIdentifier(), liveSession)) return !node.hasNode(Constants.ACL);
         final JCRNodeWrapper liveNode = liveSession.getNodeByIdentifier(node.getIdentifier());
         if (node.hasNode(Constants.ACL) != liveNode.hasNode(Constants.ACL)) return false;
-        return !node.hasNode(Constants.ACL) || describeAcl(node.getNode(Constants.ACL)).equals(describeAcl(liveNode.getNode(Constants.ACL)));
+        return !node.hasNode(Constants.ACL)
+                || describeAcl(node.getNode(Constants.ACL), ignoredPrincipal).equals(describeAcl(liveNode.getNode(Constants.ACL), ignoredPrincipal));
     }
 
     /**
@@ -223,13 +257,15 @@ public final class RepairUtils {
         publishAsRoot(Collections.singletonList(acl.getIdentifier()), Constants.EDIT_WORKSPACE, Constants.LIVE_WORKSPACE);
     }
 
-    // The ACL as compared between the workspaces: j:inherit, then each entry with the values of its properties
-    private static Map<String, String> describeAcl(JCRNodeWrapper acl) throws RepositoryException {
+    // The ACL as compared between the workspaces: j:inherit, then each entry, but the ones of the ignored principal, with the values of its properties
+    private static Map<String, String> describeAcl(JCRNodeWrapper acl, String ignoredPrincipal) throws RepositoryException {
         final Map<String, String> description = new TreeMap<>();
         description.put("", acl.hasProperty(J_INHERIT) ? acl.getPropertyAsString(J_INHERIT) : "");
         final JCRNodeIteratorWrapper aces = acl.getNodes();
         while (aces.hasNext()) {
             final JCRNodeWrapper ace = (JCRNodeWrapper) aces.nextNode();
+            if (ignoredPrincipal != null && ace.hasProperty(Constants.J_PRINCIPAL)
+                    && ignoredPrincipal.equals(ace.getPropertyAsString(Constants.J_PRINCIPAL))) continue;
             final StringBuilder values = new StringBuilder();
             for (String name : ACE_PROPERTIES) {
                 values.append(name).append('=');

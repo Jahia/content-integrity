@@ -254,7 +254,8 @@ public class LockSanityCheck extends AbstractContentIntegrityCheck implements Co
         try {
             node.unlock(matcher.group(3), " " + matcher.group(1) + " ");
         } catch (LockException e) {
-            logger.debug("Impossible to unlock {}", node.getPath(), e);
+            // Expected on such a node: logged without its stack trace, which the error dumper of Jahia writes to a file
+            logger.debug("Impossible to unlock {}: {}", node.getPath(), e.getMessage());
             // The node holds no JCR lock anymore, but the platform left its lock type: the type is removed by hand
             removeLockTypeRaw(node, lockType);
         }
@@ -269,12 +270,19 @@ public class LockSanityCheck extends AbstractContentIntegrityCheck implements Co
 
     /*
      * Removes a lock type on a node which holds no JCR lock anymore: the type is removed at the Jackrabbit level, with
-     * the listeners disabled as the other lock fixes do, and the token of the lost lock goes when no type remains.
+     * the listeners disabled as the other lock fixes do, and the token of the lost lock goes when no type remains. The
+     * owner and depth of the lost lock go as well: Jackrabbit holds no lock on the node, but left its properties, which
+     * would be reported as INCONSISTENT_LOCK once the type and the token are gone.
      */
     private static void removeLockTypeRaw(JCRNodeWrapper node, String lockType) throws RepositoryException {
         RepairUtils.runWithListenersDisabled(() -> {
             if (!RepairUtils.removePropertyValueRaw(node, J_LOCK_TYPES, lockType)) return;
-            if (!node.getRealNode().hasProperty(J_LOCK_TYPES)) RepairUtils.removePropertyRaw(node, J_LOCKTOKEN);
+            final Node realNode = node.getRealNode();
+            if (realNode.hasProperty(J_LOCK_TYPES)) return;
+            RepairUtils.removePropertyRaw(node, J_LOCKTOKEN);
+            if (realNode.isLocked()) return;
+            RepairUtils.removePropertyRaw(node, JCR_LOCKOWNER);
+            RepairUtils.removePropertyRaw(node, JCR_LOCKISDEEP);
         });
     }
 

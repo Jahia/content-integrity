@@ -106,6 +106,14 @@ describe('LockSanityCheck on the locks of the workflows', () => {
             .its('jcr.nodeByPath').should('deep.equal', {lockTypes: null, token: null});
     });
 
+    it('fixes LOCK_OF_UNKNOWN_PROCESS on a lost lock whose owner stays, without leaving an INCONSISTENT_LOCK', () => {
+        const node = `${LOCKS}/lost-lock-with-owner`;
+        fixAndVerify(LOCKS, CHECKS, 'EDIT', 'LOCK_OF_UNKNOWN_PROCESS', node);
+        graphql('query($p: String!) { jcr { nodeByPath(path: $p) { lockTypes: property(name: "j:lockTypes") { values } token: property(name: "j:locktoken") { value } owner: property(name: "jcr:lockOwner") { value } deep: property(name: "jcr:lockIsDeep") { value } } } }', {p: node})
+            .its('jcr.nodeByPath').should('deep.equal', {lockTypes: null, token: null, owner: null, deep: null});
+        scan(LOCKS, CHECKS).then(r => expectNoError(r, 'INCONSISTENT_LOCK', node));
+    });
+
     it('keeps the token of a lost lock whose type has gone since the scan', () => {
         const node = `${LOCKS}/lost-lock-type-removed`;
         scan(LOCKS, CHECKS).then(r => {

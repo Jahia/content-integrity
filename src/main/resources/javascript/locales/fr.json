@@ -171,7 +171,7 @@
       "AceSanityCheck": {
         "NO_PRINCIPAL": "Définit l'utilisateur ou le groupe choisi comme principal de l'entrée de contrôle d'accès.",
         "NO_ROLES_PROP": "Définit les rôles choisis sur l'entrée de contrôle d'accès.",
-        "INVALID_PRINCIPAL": "Retire les rôles accordés à ce principal sur le nœud, puis publie la liste de contrôle d'accès lorsqu'elle était synchronisée avec live. Une liste qui portait d'autres changements non publiés reste à sa publication.",
+        "INVALID_PRINCIPAL": "Retire les rôles accordés à ce principal sur le nœud, puis publie la liste de contrôle d'accès lorsqu'elle ne différait de live que par les entrées de ce principal. En live, publie la liste de contrôle d'accès du workspace default, corrigée d'abord si besoin. Une liste qui portait d'autres changements non publiés reste à sa publication. Sur une entrée externe, retire les rôles de ses sources accordés à ce principal, et échoue si aucune ne les accorde.",
         "NO_ACE_TYPE_PROP": "Supprime l'entrée de contrôle d'accès. Une entrée standard supprimée dans l'espace default voit sa liste de contrôle d'accès publiée à nouveau, une entrée externe est supprimée dans les deux espaces.",
         "INVALID_ACE_TYPE_PROP": "Supprime l'entrée de contrôle d'accès. Une entrée standard supprimée dans l'espace default voit sa liste de contrôle d'accès publiée à nouveau, une entrée externe est supprimée dans les deux espaces.",
         "NO_SOURCE_ACE_PROP": "Supprime l'entrée de contrôle d'accès. Une entrée standard supprimée dans l'espace default voit sa liste de contrôle d'accès publiée à nouveau, une entrée externe est supprimée dans les deux espaces.",
@@ -183,7 +183,9 @@
         "MISSING_EXTERNAL_ACE": "Enregistre à nouveau l'entrée de contrôle d'accès, pour que Jahia crée l'entrée externe manquante, puis publie la liste de contrôle d'accès si l'entrée est publiée.",
         "INVALID_NODENAME": "Renomme l'entrée de contrôle d'accès d'après son type et son principal. Non corrigée si une autre entrée porte déjà ce nom.",
         "INVALID_ROLES_PROP": "Supprime l'entrée de contrôle d'accès externe, puis enregistre à nouveau ses entrées sources, pour que Jahia crée les bonnes entrées externes.",
-        "ROLE_DOESNT_EXIST": "Retire de l'entrée de contrôle d'accès les rôles qui n'existent pas. L'entrée est supprimée s'il ne lui reste aucun rôle, et une entrée externe est toujours supprimée."
+        "ROLE_DOESNT_EXIST": "Retire de l'entrée de contrôle d'accès les rôles qui n'existent pas. L'entrée est supprimée s'il ne lui reste aucun rôle, et une entrée externe est toujours supprimée.",
+        "DUPLICATED_REF_SRC_ACE": "Garde chaque entrée source une seule fois dans l'entrée de contrôle d'accès externe.",
+        "MISSING_SITE_PRIVILEGED_GRP_MEMBER": "Ajoute le principal aux membres du groupe site-privileged du site, dans les deux workspaces."
       },
       "BinaryPropertiesSanityCheck": {
         "INVALID_BINARY": "Supprime le fichier dont le binaire manque. Quand la propriété binaire n'est pas portée par le contenu d'un fichier, seule la propriété est supprimée, ou son nœud si la propriété est obligatoire et que le nœud n'a pas de sous-nœud. C'est irréversible : restaurez plutôt le binaire depuis une sauvegarde s'il est important."
@@ -226,9 +228,11 @@
       "PropertyDefinitionsSanityCheck": {
         "UNDECLARED_PROPERTY": "Supprime la propriété, que les types du nœud ne déclarent plus. Sa valeur est perdue.",
         "EMPTY_MANDATORY_PROPERTY": "Définit la propriété à la valeur saisie, ou à la valeur par défaut de sa définition.",
-        "INVALID_VALUE_CONSTRAINT": "Remplace la valeur invalide par la valeur saisie, ou par la valeur par défaut de la définition. Les autres valeurs d'une propriété multiple sont gardées."
+        "INVALID_VALUE_CONSTRAINT": "Remplace la valeur invalide par la valeur saisie, ou par la valeur par défaut de la définition. Les autres valeurs d'une propriété multiple sont gardées.",
+        "INVALID_VALUE_TYPE": "Convertit la valeur dans le type de sa définition quand son texte est conservé, comme le nombre 6 pour une chaîne. Sinon, la valeur doit être corrigée à la main."
       },
       "PublicationSanityDefaultCheck": {
+        "DIFFERENT_PATH": "Marque le nœud comme modifié, pour qu'il puisse être publié à nouveau, ce qui déplace le nœud live à son chemin. Rien n'est publié.",
         "NO_LIVE_NODE": "Marque le nœud comme non publié. Un nœud publié automatiquement, ou le contenu d'un module, est publié à nouveau à la place, sans ses références ni ses sous-nœuds."
       },
       "PublicationSanityLiveCheck": {

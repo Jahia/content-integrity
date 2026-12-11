@@ -6,7 +6,10 @@
 // - INVALID_NODENAME: an ACE renamed
 // - ROLE_DOESNT_EXIST: an ACE for a role which does not exist
 // - MISSING_SITE_PRIVILEGED_GRP_MEMBER: a user granted editor, removed from the group site-privileged
+// - DENIED_PRIVILEGED_ROLE: the role editor denied to a user who is not a member of site-privileged, who needs no membership
 // - MISSING_EXTERNAL_ACE: the external ACE of a GRANT ACE deleted
+// - NO_EXTERNAL_ACE_EXPECTED: a role granted whose external permissions apply to a node which does not exist, for which the
+//   ACL listener creates no external ACE: MISSING_EXTERNAL_ACE is not reported
 // - ACE_NON_GRANT_WITH_EXTERNAL_ACE / SOURCE_ACE_NOT_TYPE_GRANT: the type of an ACE changed to DENY, while it has an external ACE
 // - INVALID_ACE_TYPE_PROP, NO_SOURCE_ACE_PROP, EMPTY_SOURCE_ACE_PROP, SOURCE_ACE_BROKEN_REF, INVALID_EXTERNAL_PERMISSIONS,
 //   DUPLICATED_REF_SRC_ACE, INVALID_ROLES_PROP: an external ACE altered
@@ -62,8 +65,23 @@ grant("NO_ROLES_PROP", regularUser, "reader")
 grant("INVALID_PRINCIPAL", regularUser, "reader")
 grant("INVALID_NODENAME", regularUser, "reader")
 grant("ROLE_DOESNT_EXIST", regularUser, "reader")
+// The role is removed by the cleanup script
+def missingScopeRole = "ci-" + SITE_KEY + "-missing-scope"
+def roles = session.getNode("/roles")
+if (!roles.hasNode(missingScopeRole)) {
+    def role = roles.addNode(missingScopeRole, "jnt:role")
+    role.setProperty("j:roleGroup", "edit-role")
+    role.addNode("ci-missing-scope-access", "jnt:externalPermissions").setProperty("j:path", "currentSite/ci-missing-scope")
+    session.save()
+}
+grant("NO_EXTERNAL_ACE_EXPECTED", regularUser, missingScopeRole)
 def privilegedUser = user("ace-privileged")
 grant("MISSING_SITE_PRIVILEGED_GRP_MEMBER", privilegedUser, "editor")
+def deniedUser = user("ace-denied")
+def denied = folder.addNode("DENIED_PRIVILEGED_ROLE", "jnt:contentFolder")
+session.save()
+denied.changeRoles("u:" + deniedUser, [editor: "DENY"])
+session.save()
 def externalScenarios = ["MISSING_EXTERNAL_ACE", "ACE_NON_GRANT_WITH_EXTERNAL_ACE", "INVALID_ACE_TYPE_PROP", "NO_SOURCE_ACE_PROP",
                          "EMPTY_SOURCE_ACE_PROP", "SOURCE_ACE_BROKEN_REF", "INVALID_EXTERNAL_PERMISSIONS", "INVALID_EXTERNAL_ACE_PATH",
                          "DUPLICATED_REF_SRC_ACE", "INVALID_ROLES_PROP", "ROLES_DIFFER_ON_SOURCE_ACE"]

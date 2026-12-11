@@ -91,6 +91,11 @@ describe('AceSanityCheck', () => {
             });
         });
 
+        // An entry which denies a role gives no access: its principal needs no membership of site-privileged
+        it('does not report MISSING_SITE_PRIVILEGED_GRP_MEMBER on an ACE which denies a privileged role', () => {
+            expectNoError(results, 'MISSING_SITE_PRIVILEGED_GRP_MEMBER', `${ROOT}/DENIED_PRIVILEGED_ROLE/j:acl/DENY_u_${user('ace-denied')}`);
+        });
+
         it('reports the expected name of an ACE with an invalid name', () => {
             expectExtraInfo(expectError(results, 'INVALID_NODENAME', errorPath('INVALID_NODENAME')), 'expected-nodename', `GRANT_u_${user('ace')}`);
         });
@@ -102,6 +107,11 @@ describe('AceSanityCheck', () => {
         it('reports the expected path of an external ACE at an invalid location', () => {
             expectExtraInfo(expectError(results, 'INVALID_EXTERNAL_ACE_PATH', errorPath('INVALID_EXTERNAL_ACE_PATH')),
                 'external-ace-expected-path', externalAce(user('ace-7')));
+        });
+
+        it('does not report MISSING_EXTERNAL_ACE when the node of the external permissions does not exist', () => {
+            // The ACL listener creates no external ACE there: none is missing
+            expectNoError(results, 'MISSING_EXTERNAL_ACE', ace('NO_EXTERNAL_ACE_EXPECTED', user('ace')));
         });
 
         it('does not raise a framework error on an ACE without principal or type', () => {
@@ -147,8 +157,7 @@ describe('AceSanityCheck', () => {
 
     describe('Fix', () => {
         // These errors need an analysis: the check provides no fix for them
-        ['MISSING_SITE_PRIVILEGED_GRP_MEMBER', 'ACE_NON_GRANT_WITH_EXTERNAL_ACE', 'INVALID_EXTERNAL_PERMISSIONS',
-            'DUPLICATED_REF_SRC_ACE'].forEach(errorType => {
+        ['ACE_NON_GRANT_WITH_EXTERNAL_ACE', 'INVALID_EXTERNAL_PERMISSIONS'].forEach(errorType => {
             it(`provides no fix for ${errorType}`, () => {
                 expectNoFix(SITE_PATH, CHECKS, 'EDIT', errorType, errorPath(errorType));
             });
@@ -180,6 +189,21 @@ describe('AceSanityCheck', () => {
         it('does not rename an external ACE whose external permissions are unknown', () => {
             // Its name can't be calculated from permissions its role does not declare
             expectFixFails(SITE_PATH, CHECKS, 'EDIT', 'INVALID_NODENAME', errorPath('INVALID_EXTERNAL_PERMISSIONS'));
+        });
+
+        it('fixes MISSING_SITE_PRIVILEGED_GRP_MEMBER by adding the principal to the group site-privileged', () => {
+            const privileged = errorPath('MISSING_SITE_PRIVILEGED_GRP_MEMBER');
+            fixAndVerify(SITE_PATH, CHECKS, 'EDIT', 'MISSING_SITE_PRIVILEGED_GRP_MEMBER', privileged);
+            // The external ACE of the same principal is fixed with it
+            // The check tells the membership of the group: no entry of the principal reports the error anymore
+            scan(SITE_PATH, CHECKS).then(results => expectNoError(results, 'MISSING_SITE_PRIVILEGED_GRP_MEMBER', new RegExp(`_u_${user('ace-privileged')}$`)));
+        });
+
+        it('fixes DUPLICATED_REF_SRC_ACE by keeping each source ACE once', () => {
+            fixAndVerify(SITE_PATH, CHECKS, 'EDIT', 'DUPLICATED_REF_SRC_ACE', errorPath('DUPLICATED_REF_SRC_ACE'));
+            graphql(`{ jcr { nodeByPath(path: "${errorPath('DUPLICATED_REF_SRC_ACE')}") { property(name: "j:sourceAce") { values } } } }`)
+                .its('jcr.nodeByPath.property.values').should('have.length', 1);
+            scan(SITE_PATH, CHECKS).then(results => expectNoError(results, 'SOURCE_ACE_BROKEN_REF', errorPath('DUPLICATED_REF_SRC_ACE')));
         });
 
         it('fixes ROLE_DOESNT_EXIST by removing the role, and the ACE left without role', () => {
@@ -401,5 +425,65 @@ describe('Fix of INVALID_PRINCIPAL on a published node', () => {
         scan(NODE, CHECKS).then(results => expectNoError(results, 'INVALID_PRINCIPAL', ACE));
         // The fix removed the roles in live too, through the publication of the ACL
         scan(NODE, CHECKS, 'LIVE').then(results => expectNoError(results, 'INVALID_PRINCIPAL', ACE));
+    });
+
+    it('fixes the invalid principal in live by fixing it in default, then publishing the ACL', () => {
+        const node = `/sites/${SITE}/contents/ace-invalid-principal-live-first`;
+        const ace = `${node}/j:acl/GRANT_u_ci-user-published-which-does-not-exist`;
+        scan(node, CHECKS, 'LIVE').then(results => {
+            fixError(results.resultsId, expectError(results, 'INVALID_PRINCIPAL', ace).id).then(result =>
+                expect(result.fixed, result.message).to.be.true);
+        });
+        scan(node, CHECKS, 'LIVE').then(results => expectNoError(results, 'INVALID_PRINCIPAL', ace));
+        scan(node, CHECKS).then(results => expectNoError(results, 'INVALID_PRINCIPAL', ace));
+    });
+
+    it('fixes the invalid principal left in live by a fix of default which did not publish the ACL', () => {
+        // As the fix of 4.1.0 did: the roles are removed in default only, the ACL differs from live by them alone
+        const node = `/sites/${SITE}/contents/ace-invalid-principal-default-fixed`;
+        const ace = `${node}/j:acl/GRANT_u_ci-user-published-which-does-not-exist`;
+        scan(node, CHECKS).then(results => expectNoError(results, 'INVALID_PRINCIPAL', ace));
+        scan(node, CHECKS, 'LIVE').then(results => {
+            fixError(results.resultsId, expectError(results, 'INVALID_PRINCIPAL', ace).id).then(result =>
+                expect(result.fixed, result.message).to.be.true);
+        });
+        scan(node, CHECKS, 'LIVE').then(results => expectNoError(results, 'INVALID_PRINCIPAL', ace));
+    });
+});
+
+/**
+ * The roles of an external entry come from its sources: the fix of INVALID_PRINCIPAL on an external entry removes them
+ * from its sources, and fails when none grants them to the invalid principal, instead of reporting a fix without effect.
+ */
+describe('Fix of INVALID_PRINCIPAL on an external entry', () => {
+    const SITE = 'ciAceCheckExternal';
+    const SITE_PATH = `/sites/${SITE}`;
+    const EXTERNAL = (username: string) => `${SITE_PATH}/j:acl/REFeditor_currentSite-access_u_${username}`;
+
+    before(() => {
+        createTestSite(SITE);
+        runFixture('checks/AceSanityCheck-invalid-principal-external.groovy', {SITEKEY: SITE});
+    });
+
+    after(() => deleteTestSite(SITE));
+
+    it('fixes the external entry by removing the roles of its source, which the ACL listener follows', () => {
+        const external = EXTERNAL('ci-external-which-does-not-exist');
+        const source = `${SITE_PATH}/contents/ace-external-invalid-principal/j:acl/GRANT_u_ci-external-which-does-not-exist`;
+        scan(SITE_PATH, CHECKS).then(results => expectError(results, 'INVALID_PRINCIPAL', source));
+        fixAndVerify(SITE_PATH, CHECKS, 'EDIT', 'INVALID_PRINCIPAL', external);
+        nodeExists(external).should('be.false');
+        scan(SITE_PATH, CHECKS).then(results => expectNoError(results, 'INVALID_PRINCIPAL', source));
+    });
+
+    it('does not report as fixed an external entry whose source grants its role to another principal', () => {
+        const external = EXTERNAL('ci-external-orphan-which-does-not-exist');
+        scan(SITE_PATH, CHECKS).then(results => {
+            fixError(results.resultsId, expectError(results, 'INVALID_PRINCIPAL', external).id).then(result => {
+                expect(result.fixed).to.be.false;
+                expect(result.message).to.contain('none of its sources (j:sourceAce) grants them to this principal');
+            });
+        });
+        scan(SITE_PATH, CHECKS).then(results => expectError(results, 'INVALID_PRINCIPAL', external));
     });
 });

@@ -4,6 +4,9 @@
 // - INVALID_VALUE_TYPE / INVALID_MULTI_VALUE_STATUS / INVALID_VALUE_CONSTRAINT / UNDECLARED_PROPERTY: values written with a definition,
 //   which is then replaced by an incompatible one (Jackrabbit refuses to write such values)
 // - INVALID_VALUE_CONSTRAINT on a multiple property: the second of three values, on the node invalid-choices
+// - INVALID_VALUE_TYPE which converts as it is: the number 6 stored for a string definition, on the node convertible-value
+// - UNDECLARED_PROPERTY in a translation: the property width of a jnt:frame, which is not internationalized, written in its
+//   English translation node, which Jackrabbit accepts through the residual definitions of jnt:translation (non-i18n-in-translation)
 // - INVALID_NODE_VALIDATION: a jnt:vfsMountPoint without j:rootPath, which MountPointAvailabilityValidator requires
 import org.jahia.bin.filters.jcr.JcrSessionFilter
 import org.jahia.osgi.BundleUtils
@@ -52,6 +55,7 @@ register("""
  - ciTestChoice (string)
  - ciTestRemoved (string)
  - ciTestChoices (string) multiple
+ - ciTestBlocks (long)
 """)
 def typed = folder.addNode("invalid-values", "jnt:ciTestTypedValues")
 typed.setProperty("ciTestNumber", "not a number")
@@ -60,12 +64,23 @@ typed.setProperty("ciTestChoice", "not-a-choice")
 typed.setProperty("ciTestRemoved", "removed from the definition")
 def choices = folder.addNode("invalid-choices", "jnt:ciTestTypedValues")
 choices.setProperty("ciTestChoices", ["first", "not-a-choice", "second"] as String[])
+folder.addNode("convertible-value", "jnt:ciTestTypedValues").setProperty("ciTestBlocks", 6L)
+session.save()
+
+def translatedFrame = folder.addNode("non-i18n-in-translation", "jnt:frame")
+translatedFrame.setProperty("width", 640L)
+translatedFrame.setProperty("height", 480L)
 session.save()
 
 withoutListeners {
     def realFrame = frame.getRealNode()
     realFrame.getProperty("width").remove()
     realFrame.getSession().save()
+    def realTranslated = translatedFrame.getRealNode()
+    def translation = realTranslated.hasNode("j:translation_en") ? realTranslated.getNode("j:translation_en") : realTranslated.addNode("j:translation_en", "jnt:translation")
+    translation.setProperty("jcr:language", "en")
+    translation.setProperty("width", 320L)
+    realTranslated.getSession().save()
 }
 
 // The definition changes: the values written with the previous one don't match it anymore
@@ -75,6 +90,7 @@ register("""
  - ciTestList (string) multiple
  - ciTestChoice (string) < 'first', 'second'
  - ciTestChoices (string) multiple < 'first', 'second'
+ - ciTestBlocks (string) < '3', '6', '9'
 """)
 
 // The validator applies to the mount points, which live under /mounts

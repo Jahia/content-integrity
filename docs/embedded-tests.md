@@ -81,7 +81,8 @@ If the principal exists, check if it is defined at site level, and if so, if its
 
 **Warning**: if the principal comes from an external source, such as a LDAP, it might be only temporarily missing, because of a connectivity issue. In such case, the error is a false positive, and must not be fixed.
 
-**Fix**: removes the roles granted to this principal on the node, then publishes the node's access control list when it was the same in both workspaces, which cleans the `live` workspace too. An access control list which held other unpublished changes is left to its publication.
+**Fix**: removes the roles granted to this principal on the node, then publishes the node's access control list when it differed from `live` by the entries of this principal only, which cleans the `live` workspace too. In `live`, the fix publishes the access control list of the `default` workspace, after removing the roles there if they are still granted: it corrects the `live` copy left by a fix of `default` which did not publish, such as the one of the versions before 4.1.1. An access control list which held other unpublished changes is left to its publication.  
+On an external entry, whose roles come from its sources (`j:sourceAce`), the fix removes the roles of the sources which grant them to the same principal, and the ACL listener then removes the external entry. The fix fails when none of its sources grants them to this principal, since the listener keeps the external entry: delete it. The fix fails as well when the roles are still granted after the change, instead of reporting a fix without effect.
 
 #### Missing or invalid type
 
@@ -145,13 +146,13 @@ The role has usually been deleted, or was provided by a module which is not depl
 ![MISSING_SITE_PRIVILEGED_GRP_MEMBER in the results of a scan](img/checks/AceSanityCheck/MISSING_SITE_PRIVILEGED_GRP_MEMBER.png)
 
 **Description**: the entry names a role with a privileged access (`j:privilegedAccess`), such as `editor`, but its principal is not a member of the group `site-privileged` of the site of the entry. The details tell the group, the principal and the role.  
-The error is not raised when the group `site-privileged` of the site does not exist (see [SiteLevelSystemGroupsCheck](#sitelevelsystemgroupscheck)), nor when the principal is invalid (see `INVALID_PRINCIPAL`). The type of the entry is not considered: an entry which denies such a role raises the error as well, which can then be ignored.
+The error is not raised when the group `site-privileged` of the site does not exist (see [SiteLevelSystemGroupsCheck](#sitelevelsystemgroupscheck)), nor when the principal is invalid (see `INVALID_PRINCIPAL`), nor on an entry which denies the role: such an entry gives no access, and the ACL listener considers only the granted roles.
 
 When such a role is granted, the ACL listener adds the principal to the group `site-privileged`, which gives access to the editing interfaces of the site. Without this membership, the principal can't reach the content it is granted to edit.
 
 To restore it, add the principal to the members of the group `site-privileged` of the site, or remove the role from the principal and grant it again from the UI.
 
-**Fix**: no automatic fix: the membership has to be restored by hand.
+**Fix**: adds the principal to the members of the group `site-privileged` of the site, as the ACL listener does. The group is written in the `default` workspace, from where the groups are read in both workspaces: the error of the `live` workspace is fixed as well.
 
 #### Missing external entry
 
@@ -159,11 +160,12 @@ To restore it, add the principal to the members of the group `site-privileged` o
 
 ![MISSING_EXTERNAL_ACE in the results of a scan](img/checks/AceSanityCheck/MISSING_EXTERNAL_ACE.png)
 
-**Description**: the regular entry, of type `GRANT`, names a role which declares external permissions, but no external entry references it for these external permissions. The principal does not get the permissions the role gives out of the node, such as the access to the site. The details tell the role, the external permissions and where they apply.
+**Description**: the regular entry, of type `GRANT`, names a role which declares external permissions, but no external entry references it for these external permissions. The principal does not get the permissions the role gives out of the node, such as the access to the site. The details tell the role, the external permissions and where they apply.  
+The error is not raised when Jahia creates no external entry, as its ACL listener decides it: when the node where the external permissions apply does not exist in the workspace, such as the `formFactory` folder of a site without forms, or, for external permissions which apply in the current site, when the principal can't be found or belongs to another site than this node.
 
 The external entries which reference an entry are found by a query, answered by the search index of the server which runs the scan. In a cluster, where each server has its own index, an error reported on one server only comes from its index, not from the content: reindex the entry on this server rather than fixing it.
 
-**Fix**: saves the access control entry again, so that Jahia creates its missing external entry, then publishes the access control list if the entry is published. Not fixed when an external entry already sits at the expected place for other external permissions, for example when its `j:externalPermissionsName` was changed (see `INVALID_EXTERNAL_PERMISSIONS`): the ACL listener keeps it and creates no other one, and the entry is not published.
+**Fix**: saves the access control entry again, so that Jahia creates its missing external entry, then publishes the access control list if the entry is published. An error stored by an earlier version, for which Jahia creates no external entry (see above), is fixed without any change. Not fixed when an external entry already sits at the expected place for other external permissions, for example when its `j:externalPermissionsName` was changed (see `INVALID_EXTERNAL_PERMISSIONS`): the ACL listener keeps it and creates no other one, and the entry is not published.
 
 #### Entry not of type GRANT with an external entry
 
@@ -263,7 +265,7 @@ The external permissions have usually been removed from the role, or renamed. If
 
 **Description**: the `j:sourceAce` of the external entry references the same source entry several times. The details tell the identifier of the source entry and the number of references.
 
-The duplicated values can be removed with a script, run with the listeners disabled, in each workspace:
+The duplicated values can be removed with a script, run with the listeners disabled, in each workspace, as the fix does:
 
 ```
 import org.jahia.services.content.JCRObservationManager
@@ -281,7 +283,7 @@ try {
 }
 ```
 
-**Fix**: no automatic fix.
+**Fix**: rewrites `j:sourceAce` with each source entry once, in the order of their first reference, with the listeners disabled. Each workspace is fixed by its own error.
 
 #### Too many access control entries
 
@@ -617,7 +619,7 @@ locks: the node can't be edited anymore, and nothing tells that a workflow holds
 This error is raised in the `default` workspace when the process of a lock type is unknown to the workflow service. The details of the error tell the lock type and the identifier of the process. Nothing is reported when the workflow service is not available, or when the process can't be read.
 
 **Fix**: releases the lock of the workflow process which does not exist anymore, as the workflow does when it ends: its lock type is removed, and the node is
-unlocked once no other lock remains. A lock type left on a node which no lock holds anymore is removed, with the token of the lock once no type remains.
+unlocked once no other lock remains. A lock type left on a node which no lock holds anymore is removed, with the token of the lock once no type remains, and with the owner and the depth of the lock (`jcr:lockOwner`, `jcr:lockIsDeep`) when they stay too, so that no `INCONSISTENT_LOCK` is left.
 
 #### Lock properties in the live workspace
 
@@ -816,7 +818,7 @@ Nevertheless, it is something pretty usual during the initial development phase.
 If you need to change the type of a property on some production content, you should make the property `hidden` (and not indexed if of type `string`), and declare a new property of the desired type. Then, if you need to recover the content from the former property, you will need to write a script to copy the value (after a conversion if required).  
 The script should be run with the listeners deactivated, and should be run on each workspace.
 
-**Fix**: no automatic fix: the right value can't be guessed.
+**Fix**: a value which keeps its text once converted to the type of the definition is converted, with the listeners disabled, for example the number `6` stored for a `string` definition which accepts `'3', '6', '9'`. The converted value has to match the constraints of the definition. Otherwise the right value can't be guessed and the fix fails: the value has to be fixed by hand.
 
 #### Invalid single/multi valued status
 
@@ -914,7 +916,7 @@ Only the highest node of a subtree is reported: the nodes under a node whose pat
 
 If the node has no pending modification but its path differs in the `live` workspace, then you can do a fake modification on the node (for example, adding some blank at the end of a richtext, or changing the value of a property, and then setting back the initial value) in order to get back the possibility to publish the node.
 
-**Fix**: no automatic fix: the error needs an analysis.
+**Fix**: for `DIFFERENT_PATH`, sets the last modification date of the node (`jcr:lastModified`) to now, with the listeners disabled: the node is marked as modified, as the fake modification above, and can be published again, which moves the live node to the path of the node. The fix publishes nothing. A node which has some pending modifications by then, or which is at the same path in live, is left as it is. `DIFFERENT_PATH_POTENTIAL_FP` has no automatic fix: scan again from a higher node.
 
 #### Live node with the same path but a different uuid
 
@@ -985,7 +987,7 @@ If the node is the remaining of a failed deletion, which has been completed only
 
 If the node is incorrectly missing in `default`, you need to delete the `live` node, recreate the `default` node, and republish it.
 
-**Fix**: publishes the node from the `live` workspace to the `default` workspace, which restores it there. No content is lost, but a node deleted on purpose comes back in `default`, where it can be deleted again and the deletion published. The error is fixed only if the node then exists in `default`.
+**Fix**: publishes the node from the `live` workspace to the `default` workspace, which restores it there. No content is lost, but a node deleted on purpose comes back in `default`, where it can be deleted again and the deletion published. The error is fixed only if the node then exists in `default`. When another node uses the path in `default` (see `PATH_CONFLICT`), the fix fails and tells it: rename or delete one of the two nodes, then fix the error again. When the type or a mixin of the node is not declared (see [UndeclaredNodeTypesCheck](#undeclarednodetypescheck)), or the one of an ancestor that the restoration creates in `default` too, such as the node of a translation node, the fix fails as well, instead of copying the node to `default` with the errors it has in `live`: start the module which declares the type, or name it in the configuration `types-to-fix` of UndeclaredNodeTypesCheck, whose fix deletes the node, then fix this error again. **Fix all** applies this fix after all the other errors of `live`: the errors of the node in `live`, such as a broken reference, are fixed before it is copied to `default`, and a node deleted by the fix of its undeclared type is skipped instead of failing.
 
 #### UGC node which exists in the `default` workspace
 
@@ -1326,6 +1328,8 @@ This check replicates that lookup: for every `j:translation_<lang>` child found 
 
 **Description**: The node has a `j:translation_<lang>` child but cannot be loaded via a localized JCR session for that language. This blocks the publication service from computing the publication status of the node and its subtree. The error is reported in this language, which is also given in the details of the error (`locale`).
 
+In the `live` workspace, the publication service reads a node only when it does not exist in `default` anymore, to tell that its deletion is to publish. The error is then raised only on a live node which does not exist in `default`: a live node which exists in `default` and can't be read in a language is the regular behavior of Jahia, for example when the translation is unpublished (`j:published=false`), when the language is not active in live on the site, or when a mandatory property is missing in this language.
+
 The root cause is usually one of the following:
 
 - An ancestor of the reported node has `jmix:i18n` but is missing the translation for the affected language (e.g. the ancestor's `j:translation_<lang>` was deleted while the descendant's was not, or vice-versa).
@@ -1476,7 +1480,7 @@ As a consequence, the data model of the technical information stored on the node
 
 In the current model, the state is held by the property `j:workInProgressStatus`, whose value is `DISABLED`, `ALL_CONTENT` or `LANGUAGES`, and, with the status `LANGUAGES`, by the property `j:workInProgressLanguages`, which lists the languages in work in progress. The legacy model used the boolean property `j:workInProgress`.
 
-The check is enabled by default, on Jahia 7.2.3.1 and later. It runs on the nodes of type `jmix:lastPublished` or `jnt:translation` which have at least one of the properties `j:workInProgress`, `j:workInProgressStatus` or `j:workInProgressLanguages`, in the `default` and the `live` workspaces. In the `live` workspace, only the error `WIP_IN_LIVE` is reported. An empty `j:workInProgressLanguages` names no language, and is treated as an absent one: Content Editor creates it this way on new nodes.
+The check is enabled by default, on Jahia 7.2.3.1 and later. It runs on the nodes of type `jmix:lastPublished` or `jnt:translation` which have at least one of the properties `j:workInProgress`, `j:workInProgressStatus` or `j:workInProgressLanguages`, in the `default` and the `live` workspaces. In the `live` workspace, only the error `WIP_IN_LIVE` is reported, on a node whose status is `ALL_CONTENT`. An empty `j:workInProgressLanguages` names no language, and is treated as an absent one: Content Editor creates it this way on new nodes.
 
 ![WipSanityCheck in the results of a scan](img/checks/WipSanityCheck.png)
 
@@ -1558,7 +1562,7 @@ If the content has to stay in work in progress, flag it again from the UI after 
 
 ![WIP_IN_LIVE in the results of a scan](img/checks/WipSanityCheck/WIP_IN_LIVE.png)
 
-**Description**: the `work in progress` state is an editing state. No WIP property (`j:workInProgress`, `j:workInProgressStatus`, `j:workInProgressLanguages`) is expected in the `live` workspace. The details of the error tell the properties found.
+**Description**: the node has the status `ALL_CONTENT` in the `live` workspace, while a publication never publishes a node in work in progress for all its content. The other work in progress properties are not reported in `live`: a publication copies them from `default`, with the status `DISABLED` or `LANGUAGES`, so that they would come back at the next publication if removed. The details of the error tell the work in progress properties of the node.
 
 **Fix**: removes the work in progress properties from the `live` node. The error can be fixed with the command `jcr:integrity-fix` as well.
 
@@ -1580,7 +1584,7 @@ The check runs in the `default` and the `live` workspaces. In a workspace, it re
 | ws-default-specific-props-values | string |                                                      | Properties which should be defined in the `default` workspace only with the specified value (format `propertyName==value`) or only with a value different from the specified one (format `propertyName!=value`) (comma separated, spaces allowed) |
 | ws-live-specific-types           | string |                                                      | Types which should be defined only in the `live` workspace (comma separated, spaces allowed)                                                                      |
 | ws-live-specific-props           | string |                                                      | Properties which should be defined only in the `live` workspace (comma separated, spaces allowed)                                                                 |
-| ws-live-specific-props-values    | string |         `j:workInProgressStatus==DISABLED`          | Properties which should be defined in the `live` workspace only with the specified value (format `propertyName==value`) or only with a value different from the specified one (format `propertyName!=value`) (comma separated, spaces allowed) |
+| ws-live-specific-props-values    | string |          `j:workInProgressStatus!=ALL_CONTENT`          | Properties which should be defined in the `live` workspace only with the specified value (format `propertyName==value`) or only with a value different from the specified one (format `propertyName!=value`) (comma separated, spaces allowed) |
 
 A type matches the node when the node is of this type, through its primary type, a mixin, or their supertypes. A value declaration without `==` or `!=`, or without a property name or a value, is ignored. Since the declarations are comma separated, a value can't contain a comma.
 
@@ -1614,6 +1618,6 @@ When the unexpected type or property comes from the other workspace, it has usua
 
 ![UNEXPECTED_PROP_VALUE in the results of a scan](img/checks/WorkspaceSpecificDefinitionsCheck/UNEXPECTED_PROP_VALUE.png)
 
-**Description**: the node has a property declared with a value for this workspace, but its value breaks the declaration: it differs from the value of a `==` declaration, or equals the value of a `!=` declaration. With the default configuration, it is raised in `live` on a node whose `j:workInProgressStatus` is not `DISABLED`. The details tell the property and its value.
+**Description**: the node has a property declared with a value for this workspace, but its value breaks the declaration: it differs from the value of a `==` declaration, or equals the value of a `!=` declaration. With the default configuration, it is raised in `live` on a node whose `j:workInProgressStatus` is `ALL_CONTENT`: a publication copies the statuses `DISABLED` and `LANGUAGES` to `live`, but never publishes a node in work in progress for all its content. The details tell the property and its value.
 
 **Fix**: removes the property from the node. For a work in progress status, all the work in progress properties are removed (`j:workInProgressStatus`, `j:workInProgressLanguages`, `j:workInProgress`). The node is saved with the listeners disabled.

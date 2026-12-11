@@ -4,6 +4,7 @@ import {
     expectError,
     expectExtraInfo,
     expectFixFails,
+    expectNoError,
     expectNoFix,
     fixError,
     fixFromTwoScans,
@@ -22,6 +23,10 @@ const MISSING_MANDATORY = `${ROOT}/missing-mandatory`;
 const INVALID_VALUES = `${ROOT}/invalid-values`;
 // ciTestChoices holds first, not-a-choice and second, and only accepts first and second
 const INVALID_CHOICES = `${ROOT}/invalid-choices`;
+// ciTestBlocks holds the number 6, for a string definition which accepts '3', '6' and '9'
+const CONVERTIBLE_VALUE = `${ROOT}/convertible-value`;
+// The English translation node of this jnt:frame holds width, which is not internationalized
+const NON_I18N_IN_TRANSLATION = `${ROOT}/non-i18n-in-translation`;
 
 const readFixValues = (resultsId: string, errorId: string): Cypress.Chainable<Record<string, unknown>> =>
     graphql('query($r: String, $id: String!) { integrity: contentIntegrity { results: scanResultsDetails(id: $r) { error: errorById(id: $id) { fixValues { name type multiple choices defaultValues description } } } } }',
@@ -77,6 +82,22 @@ describe('PropertyDefinitionsSanityCheck', () => {
             expectExtraInfo(expectError(results, 'UNDECLARED_PROPERTY', INVALID_VALUES), 'property-name', 'ciTestRemoved');
         });
 
+        it('detects UNDECLARED_PROPERTY on a property which is not internationalized, written in a translation node', () => {
+            const error = results.errors.find(e => e.errorType === 'UNDECLARED_PROPERTY' && e.nodePath === NON_I18N_IN_TRANSLATION);
+            expect(error, `UNDECLARED_PROPERTY on ${NON_I18N_IN_TRANSLATION}`).to.not.be.undefined;
+            expect(error.locale).to.equal('en');
+            expectExtraInfo(error, 'property-name', 'width');
+            expectNoError(results, 'FRAMEWORK_ERROR', NON_I18N_IN_TRANSLATION);
+        });
+
+        // A property without definition is reported once, by this check: the check of the references skips it
+        it('does not report a framework error for the properties without definition when the references are checked', () => {
+            scan(ROOT, [...CHECKS, 'ReferencesSanityCheck']).then(r => {
+                expectError(r, 'UNDECLARED_PROPERTY', INVALID_VALUES);
+                expectNoError(r, 'FRAMEWORK_ERROR', INVALID_VALUES);
+            });
+        });
+
         it('detects INVALID_NODE_VALIDATION on a node refused by its validator', () => {
             scan(MOUNT_POINT, CHECKS).then(r => {
                 expectExtraInfo(expectError(r, 'INVALID_NODE_VALIDATION', MOUNT_POINT), 'property-name', 'rootPath');
@@ -90,10 +111,27 @@ describe('PropertyDefinitionsSanityCheck', () => {
             fixFromTwoScans(ROOT, CHECKS, 'EDIT', 'UNDECLARED_PROPERTY', INVALID_VALUES);
         });
 
-        ['INVALID_VALUE_TYPE', 'INVALID_MULTI_VALUE_STATUS'].forEach(errorType => {
-            it(`provides no fix for ${errorType}, whose right value can't be guessed`, () => {
-                expectNoFix(ROOT, CHECKS, 'EDIT', errorType, INVALID_VALUES);
+        it('fixes UNDECLARED_PROPERTY in a translation node by removing it from the translation only', () => {
+            fixFromTwoScans(ROOT, CHECKS, 'EDIT', 'UNDECLARED_PROPERTY', NON_I18N_IN_TRANSLATION);
+            graphql(`{ jcr { nodeByPath(path: "${NON_I18N_IN_TRANSLATION}") { property(name: "width") { value } } } }`)
+                .its('jcr.nodeByPath.property.value').should('equal', '640');
+        });
+
+        it('provides no fix for INVALID_MULTI_VALUE_STATUS, whose right value can\'t be guessed', () => {
+            expectNoFix(ROOT, CHECKS, 'EDIT', 'INVALID_MULTI_VALUE_STATUS', INVALID_VALUES);
+        });
+
+        it('does not fix INVALID_VALUE_TYPE when the value can\'t be converted to the type of the definition', () => {
+            expectFixFails(ROOT, CHECKS, 'EDIT', 'INVALID_VALUE_TYPE', INVALID_VALUES);
+        });
+
+        it('fixes INVALID_VALUE_TYPE by converting a value which keeps its text, the number 6 for a string definition', () => {
+            scan(ROOT, CHECKS).then(results => {
+                const error = expectError(results, 'INVALID_VALUE_TYPE', CONVERTIBLE_VALUE);
+                expectExtraInfo(error, 'value-type', 'Long');
+                expectExtraInfo(error, 'expected-value-type', 'String');
             });
+            fixFromTwoScans(ROOT, CHECKS, 'EDIT', 'INVALID_VALUE_TYPE', CONVERTIBLE_VALUE);
         });
 
         it('does not fix INVALID_VALUE_CONSTRAINT without value, when the definition has no default value', () => {

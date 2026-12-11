@@ -73,7 +73,7 @@ describe('Fix of a missing mandatory property with a typed value', () => {
             cy.contains('UNDECLARED_PROPERTY').should('exist');
             cy.contains('button', /^Fix \d+ errors$/).should('not.exist');
             // Fix all leaves an error fixed with values until its value is chosen
-            cy.contains('button', /^Fix all \(1\)$/).should('be.enabled');
+            cy.contains('button', /^Fix all \(2\)$/).should('be.enabled');
             cy.contains('[data-error-id]', 'The value not-a-choice of the property ciTestChoice does not match').within(() => {
                 cy.contains('Type: String').should('not.exist');
                 cy.contains('button', /^Fix$/).should('be.disabled');
@@ -84,7 +84,7 @@ describe('Fix of a missing mandatory property with a typed value', () => {
         cy.get('li.moonstone-menuItem').should('have.length', 2);
         cy.contains('li.moonstone-menuItem', /^second$/).click();
         getDetailsPanel().within(() => {
-            cy.contains('button', /^Fix all \(2\)$/).should('be.enabled');
+            cy.contains('button', /^Fix all \(3\)$/).should('be.enabled');
             cy.contains('[data-error-id]', 'INVALID_VALUE_CONSTRAINT').within(() => {
                 cy.contains('button', /^Fix$/).click();
                 confirmFix(1);
@@ -99,16 +99,17 @@ describe('Fix of a missing mandatory property with a typed value', () => {
 
     it('tells after the fix of all the errors of a node how many are fixed, and why the other ones are skipped', () => {
         openErrorDetails(INVALID_VALUES);
-        // The undeclared property has a fix, the values of the wrong type have none, the value which breaks the constraints waits for a value
-        getDetailsPanel().contains('button', /^Fix all \(1\)$/).click();
-        confirmFix(1);
+        // The undeclared property has a fix; the value of the wrong type has one, which fails since the text is not a number;
+        // the single value of a multiple property has none; the value which breaks the constraints waits for a value
+        getDetailsPanel().contains('button', /^Fix all \(2\)$/).click();
+        confirmFix(2);
         getDialog('Outcome of the fix', 30000).within(() => {
             cy.get('[data-fix-outcome=fixed]').should('have.text', 'Fixed: 1');
-            cy.get('[data-fix-outcome=skipped]').should('contain.text', 'Skipped: 3').within(() => {
-                cy.get('[data-reason=NO_FIX]').should('have.text', '2 without fix: their check provides none');
+            cy.get('[data-fix-outcome=skipped]').should('contain.text', 'Skipped: 2').within(() => {
+                cy.get('[data-reason=NO_FIX]').should('have.text', '1 without fix: their check provides none');
                 cy.get('[data-reason=VALUES_NOT_TYPED]').should('have.text', '1 waiting for a value: type it above their Fix button');
             });
-            cy.get('[data-fix-outcome=failed]').should('have.text', 'Not fixed: 0');
+            cy.get('[data-fix-outcome=failed]').should('contain.text', 'Not fixed: 1');
             cy.contains('button', 'Close').click();
         });
         // The panel stays open, the error fixed is tagged
