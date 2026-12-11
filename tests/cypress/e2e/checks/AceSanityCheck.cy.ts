@@ -450,3 +450,40 @@ describe('Fix of INVALID_PRINCIPAL on a published node', () => {
         scan(node, CHECKS, 'LIVE').then(results => expectNoError(results, 'INVALID_PRINCIPAL', ace));
     });
 });
+
+/**
+ * The roles of an external entry come from its sources: the fix of INVALID_PRINCIPAL on an external entry removes them
+ * from its sources, and fails when none grants them to the invalid principal, instead of reporting a fix without effect.
+ */
+describe('Fix of INVALID_PRINCIPAL on an external entry', () => {
+    const SITE = 'ciAceCheckExternal';
+    const SITE_PATH = `/sites/${SITE}`;
+    const EXTERNAL = (username: string) => `${SITE_PATH}/j:acl/REFeditor_currentSite-access_u_${username}`;
+
+    before(() => {
+        createTestSite(SITE);
+        runFixture('checks/AceSanityCheck-invalid-principal-external.groovy', {SITEKEY: SITE});
+    });
+
+    after(() => deleteTestSite(SITE));
+
+    it('fixes the external entry by removing the roles of its source, which the ACL listener follows', () => {
+        const external = EXTERNAL('ci-external-which-does-not-exist');
+        const source = `${SITE_PATH}/contents/ace-external-invalid-principal/j:acl/GRANT_u_ci-external-which-does-not-exist`;
+        scan(SITE_PATH, CHECKS).then(results => expectError(results, 'INVALID_PRINCIPAL', source));
+        fixAndVerify(SITE_PATH, CHECKS, 'EDIT', 'INVALID_PRINCIPAL', external);
+        nodeExists(external).should('be.false');
+        scan(SITE_PATH, CHECKS).then(results => expectNoError(results, 'INVALID_PRINCIPAL', source));
+    });
+
+    it('does not report as fixed an external entry whose source grants its role to another principal', () => {
+        const external = EXTERNAL('ci-external-orphan-which-does-not-exist');
+        scan(SITE_PATH, CHECKS).then(results => {
+            fixError(results.resultsId, expectError(results, 'INVALID_PRINCIPAL', external).id).then(result => {
+                expect(result.fixed).to.be.false;
+                expect(result.message).to.contain('none of its sources (j:sourceAce) grants them to this principal');
+            });
+        });
+        scan(SITE_PATH, CHECKS).then(results => expectError(results, 'INVALID_PRINCIPAL', external));
+    });
+});

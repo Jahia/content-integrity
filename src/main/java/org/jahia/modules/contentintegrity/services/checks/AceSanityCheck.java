@@ -711,6 +711,8 @@ public class AceSanityCheck extends AbstractContentIntegrityCheck implements
         // The live copies of the roles are corrected by the publication of the ACL, not by a change in live
         if (!EDIT_WORKSPACE.equals(ace.getSession().getWorkspace().getName())) return publishRemovedRolesOfInvalidPrincipal(ace);
 
+        if (ace.isNodeType(JNT_EXTERNAL_ACE)) return removeRolesOfInvalidPrincipalFromSources(ace);
+
         final JCRNodeWrapper node = ace.getParent().getParent();
         final String principal = ace.getPropertyAsString(J_PRINCIPAL);
         final JCRPropertyWrapper aceRoles = ace.getProperty(J_ROLES);
@@ -727,6 +729,10 @@ public class AceSanityCheck extends AbstractContentIntegrityCheck implements
         final boolean aclInSyncWithLive = RepairUtils.isAclInSyncWithLive(node, principal);
         if (node.changeRoles(principal, rolesRem)) {
             node.saveSession();
+            // changeRoles reports a success even when it has changed nothing: the entry is read again
+            if (holdsRoles(EDIT_WORKSPACE, aceIdentifier, principal)) {
+                throw new RepositoryException("The entry still grants its roles to the invalid principal after the change of its roles");
+            }
             // The live copies of the roles of the invalid principal would stay otherwise: the published ACE only is
             // corrected, as the other ACE fixes do
             if (JCRUtils.nodeExists(aceIdentifier, JCRUtils.getSystemSession(LIVE_WORKSPACE, true))) {
@@ -769,10 +775,46 @@ public class AceSanityCheck extends AbstractContentIntegrityCheck implements
         return !holdsRolesInLive(aceIdentifier, principal);
     }
 
+    /*
+     * The roles of an external entry come from its sources (j:sourceAce), the entries of the same principal which grant
+     * them on other nodes: their roles are removed, and the ACL listener then removes the external entry. An external
+     * entry whose sources grant its roles to other principals is kept by the listener: the fix fails, and tells it.
+     */
+    private boolean removeRolesOfInvalidPrincipalFromSources(JCRNodeWrapper externalAce) throws RepositoryException {
+        final String principal = externalAce.getPropertyAsString(J_PRINCIPAL);
+        final String aceIdentifier = externalAce.getIdentifier();
+        if (principal == null) return false;
+        final List<JCRNodeWrapper> sources = new ArrayList<>();
+        if (externalAce.hasProperty(J_SOURCE_ACE)) {
+            for (JCRValueWrapper value : externalAce.getProperty(J_SOURCE_ACE).getValues()) {
+                try {
+                    final JCRNodeWrapper source = value.getNode();
+                    if (source != null && StringUtils.equals(principal, source.getPropertyAsString(J_PRINCIPAL))
+                            && source.hasProperty(J_ROLES) && source.getProperty(J_ROLES).getValues().length > 0) {
+                        sources.add(source);
+                    }
+                } catch (RepositoryException ignored) {
+                    // A broken source is reported by SOURCE_ACE_BROKEN_REF
+                }
+            }
+        }
+        for (JCRNodeWrapper source : sources) {
+            if (!removeRolesOfInvalidPrincipal(source)) return false;
+        }
+        if (!holdsRoles(EDIT_WORKSPACE, aceIdentifier, principal)) return true;
+        // Without the path, so that the fix of all the errors counts the failures of the same cause together
+        throw new RepositoryException("The external entry still grants its roles to the invalid principal: none of its sources " +
+                "(j:sourceAce) grants them to this principal, so that the ACL listener keeps it. Delete the external entry");
+    }
+
     private static boolean holdsRolesInLive(String aceIdentifier, String principal) throws RepositoryException {
-        final JCRSessionWrapper liveSession = JCRUtils.getSystemSession(LIVE_WORKSPACE, true);
-        if (liveSession == null || !JCRUtils.nodeExists(aceIdentifier, liveSession)) return false;
-        final JCRNodeWrapper ace = liveSession.getNodeByIdentifier(aceIdentifier);
+        return holdsRoles(LIVE_WORKSPACE, aceIdentifier, principal);
+    }
+
+    private static boolean holdsRoles(String workspace, String aceIdentifier, String principal) throws RepositoryException {
+        final JCRSessionWrapper session = JCRUtils.getSystemSession(workspace, true);
+        if (session == null || !JCRUtils.nodeExists(aceIdentifier, session)) return false;
+        final JCRNodeWrapper ace = session.getNodeByIdentifier(aceIdentifier);
         return StringUtils.equals(principal, ace.getPropertyAsString(J_PRINCIPAL)) && ace.hasProperty(J_ROLES)
                 && ace.getProperty(J_ROLES).getValues().length > 0;
     }

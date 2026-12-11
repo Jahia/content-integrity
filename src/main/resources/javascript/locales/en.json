@@ -171,7 +171,7 @@
       "AceSanityCheck": {
         "NO_PRINCIPAL": "Sets the chosen user or group as the principal of the access control entry.",
         "NO_ROLES_PROP": "Sets the chosen roles on the access control entry.",
-        "INVALID_PRINCIPAL": "Removes the roles granted to this principal on the node, then publishes the access control list when it differed from live by the entries of this principal only. In live, publishes the access control list of the default workspace, fixed there first if needed. An access control list which held other unpublished changes is left to its publication.",
+        "INVALID_PRINCIPAL": "Removes the roles granted to this principal on the node, then publishes the access control list when it differed from live by the entries of this principal only. In live, publishes the access control list of the default workspace, fixed there first if needed. An access control list which held other unpublished changes is left to its publication. On an external entry, removes the roles of its sources granted to this principal, and fails when none grants them.",
         "NO_ACE_TYPE_PROP": "Deletes the access control entry. A regular entry deleted in the default workspace has its access control list published again, an external entry is deleted in both workspaces.",
         "INVALID_ACE_TYPE_PROP": "Deletes the access control entry. A regular entry deleted in the default workspace has its access control list published again, an external entry is deleted in both workspaces.",
         "NO_SOURCE_ACE_PROP": "Deletes the access control entry. A regular entry deleted in the default workspace has its access control list published again, an external entry is deleted in both workspaces.",

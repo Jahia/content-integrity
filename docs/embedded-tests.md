@@ -81,7 +81,8 @@ If the principal exists, check if it is defined at site level, and if so, if its
 
 **Warning**: if the principal comes from an external source, such as a LDAP, it might be only temporarily missing, because of a connectivity issue. In such case, the error is a false positive, and must not be fixed.
 
-**Fix**: removes the roles granted to this principal on the node, then publishes the node's access control list when it differed from `live` by the entries of this principal only, which cleans the `live` workspace too. In `live`, the fix publishes the access control list of the `default` workspace, after removing the roles there if they are still granted: it corrects the `live` copy left by a fix of `default` which did not publish, such as the one of the versions before 4.1.1. An access control list which held other unpublished changes is left to its publication.
+**Fix**: removes the roles granted to this principal on the node, then publishes the node's access control list when it differed from `live` by the entries of this principal only, which cleans the `live` workspace too. In `live`, the fix publishes the access control list of the `default` workspace, after removing the roles there if they are still granted: it corrects the `live` copy left by a fix of `default` which did not publish, such as the one of the versions before 4.1.1. An access control list which held other unpublished changes is left to its publication.  
+On an external entry, whose roles come from its sources (`j:sourceAce`), the fix removes the roles of the sources which grant them to the same principal, and the ACL listener then removes the external entry. The fix fails when none of its sources grants them to this principal, since the listener keeps the external entry: delete it. The fix fails as well when the roles are still granted after the change, instead of reporting a fix without effect.
 
 #### Missing or invalid type
 
