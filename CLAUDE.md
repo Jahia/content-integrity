@@ -17,7 +17,8 @@ fix), update in the same change:
    `` `Error code: <TYPE>` ``, the screenshot line `![<TYPE> in the results of a scan](img/checks/<Check>/<TYPE>.png)`,
    the description (with the extra infos), what to do, and `**Fix**:`.
 4. **Fix description** `src/main/resources/javascript/locales/en.json` and `fr.json`, only for a fixable error.
-5. **Release notes** `docs/release-notes.md`: an item in the list of the section of the current version (`#### 4.1.2`).
+5. **Release notes** `docs/release-notes.md`: an item in the list of the section of the current version (`#### 4.1.3`).
+   The first change of a version opens its section, above the previous one, and moves the anchor `latest` to it.
 6. **Coverage count** in `tests/README.md` ("They cover N of the M error types").
 
 ## Screenshots
