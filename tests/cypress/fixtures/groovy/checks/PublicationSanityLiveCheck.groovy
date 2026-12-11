@@ -4,6 +4,11 @@
 // - NO_DEFAULT_NODE on a node whose type is registered for a module which is not installed (ghost-type), whose fix fails
 //   and tells why, instead of copying the node to default, as well as on its translation node, whose publication would
 //   copy the node too
+// For the fix of all the errors, which fixes NO_DEFAULT_NODE after the other errors of live:
+// - fix-all-broken-ref: NO_DEFAULT_NODE on a node whose reference is broken in live (BROKEN_REF), which the copy would
+//   bring to default
+// - fix-all-ghost-type: NO_DEFAULT_NODE on a node of a ghost type, which the fix of GHOST_NODE_TYPE deletes once the type
+//   is configured
 // - UNEXPECTED_UGC: a published node, flagged as UGC (j:originWS=live) in live
 // - INCONSISTENT_UGC: a published node, without j:originWS in live
 // Once the deep comparison of the published nodes is configured:
@@ -66,12 +71,14 @@ def session = factory.getCurrentSystemSession("default", Locale.ENGLISH, null)
 def folder = session.getNode("/sites/SITEKEY/contents").addNode("publication-live", "jnt:contentFolder")
 ["no-default-node", "path-taken-in-default", "unexpected-ugc", "inconsistent-ugc", "different-mixins"].each { folder.addNode(it, "jnt:contentFolder") }
 folder.addNode("ghost-type", "jnt:ciTestLiveGhost").setProperty("title", "Ghost")
+folder.addNode("fix-all-ghost-type", "jnt:ciTestLiveGhost").setProperty("title", "Ghost to delete")
 def target = folder.addNode("target", "jnt:text")
 target.setProperty("text", "Referenced in default")
 folder.addNode("other-target", "jnt:text").setProperty("text", "Referenced in live")
 folder.addNode("missing-property-live", "jnt:contentReference").setProperty("j:node", target)
 folder.addNode("missing-property-default", "jnt:contentReference")
 folder.addNode("different-property-value", "jnt:contentReference").setProperty("j:node", target)
+folder.addNode("fix-all-broken-ref", "jnt:contentReference").setProperty("j:node", target)
 session.save()
 publish(folder.getIdentifier())
 
@@ -81,6 +88,8 @@ withoutListeners {
     realDefault.getNode("no-default-node").remove()
     realDefault.getNode("path-taken-in-default").remove()
     realDefault.getNode("ghost-type").remove()
+    realDefault.getNode("fix-all-ghost-type").remove()
+    realDefault.getNode("fix-all-broken-ref").remove()
     realDefault.getSession().save()
     realDefault.addNode("path-taken-in-default", "jnt:contentFolder")
     realDefault.getSession().save()
@@ -93,6 +102,8 @@ withoutListeners {
     realLive.getNode("missing-property-default").setProperty("j:node", otherTarget)
     realLive.getNode("different-property-value").setProperty("j:node", otherTarget)
     realLive.getNode("different-mixins").addMixin("jmix:tagged")
+    realLive.getNode("fix-all-broken-ref").setProperty("j:node", realLive.getSession().getValueFactory()
+            .createValue("0c1e57ed-0000-4000-8000-0000000000d1", javax.jcr.PropertyType.WEAKREFERENCE))
     realLive.getSession().save()
 }
 JcrSessionFilter.endRequest()

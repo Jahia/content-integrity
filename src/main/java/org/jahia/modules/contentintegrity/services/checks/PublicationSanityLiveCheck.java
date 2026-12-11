@@ -370,8 +370,8 @@ public class PublicationSanityLiveCheck extends AbstractContentIntegrityCheck im
                 if (undeclaredType != null) {
                     // Without the path, so that the fix of all the errors counts the failures of a type together
                     throw new RepositoryException(String.format("The %s has the type %s, which is not declared, and the fix would copy it to " +
-                            "default. Start the module which declares the type, or fix the error of UndeclaredNodeTypesCheck, then fix this " +
-                            "error again", restored.isSame(node.getRealNode()) ? "node" : "parent node, which the fix creates in default too,",
+                            "default. Start the module which declares the type, or name the type in the configuration types-to-fix of " +
+                            "UndeclaredNodeTypesCheck, whose fix deletes the node, then fix the errors again", restored.isSame(node.getRealNode()) ? "node" : "parent node, which the fix creates in default too,",
                             undeclaredType));
                 }
                 if (restored.getDepth() == 0 || JCRUtils.nodeExists(restored.getParent().getIdentifier(), defaultSession)) break;

@@ -15,6 +15,7 @@ import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityService;
 import org.jahia.modules.contentintegrity.services.ContentIntegrityResults;
 import org.jahia.modules.contentintegrity.services.Utils;
+import org.jahia.modules.contentintegrity.services.checks.PublicationSanityLiveCheck;
 import org.jahia.modules.graphql.provider.dxm.BaseGqlClientException;
 import org.jahia.modules.graphql.provider.dxm.node.GqlJcrWrongInputException;
 import org.jahia.modules.graphql.provider.dxm.util.GqlUtils;
@@ -254,15 +255,25 @@ public class GqlScanResults {
         if (filteredErrors == null) return result;
 
         try {
-            for (ContentIntegrityError error : filteredErrors) {
-                fixInFixAll(error, result);
-                if (execution != null) execution.onProgress(result);
+            // The errors whose fix copies a node from live to default come last: the errors of the copied node in live
+            // are fixed first, so that the copy does not bring them to default, already fixed; and a node which another fix
+            // deletes, such as the one of a ghost type named in the configuration of UndeclaredNodeTypesCheck, is not copied
+            for (boolean copiesToDefault : new boolean[]{false, true}) {
+                for (ContentIntegrityError error : filteredErrors) {
+                    if (isFixCopyingToDefault(error) != copiesToDefault) continue;
+                    fixInFixAll(error, result);
+                    if (execution != null) execution.onProgress(result);
+                }
             }
         } finally {
             // The outcome of the fixes is stored with the results, in the JCR, including the one of the errors fixed before a failure
             if (result.getFixed() > 0 || result.getFailed() > 0 || result.getSkipped() > 0) service.saveFixedErrors(results);
         }
         return result;
+    }
+
+    private static boolean isFixCopyingToDefault(ContentIntegrityError error) {
+        return PublicationSanityLiveCheck.NO_DEFAULT_NODE.equals(error.getErrorType());
     }
 
     private void fixInFixAll(ContentIntegrityError error, GqlFixAllErrorsResult result) {

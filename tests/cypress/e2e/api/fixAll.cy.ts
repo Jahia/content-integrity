@@ -78,30 +78,30 @@ describe('Fix of all the errors matching filters', () => {
 
     it('skips the errors without fix, and the ones fixed with values', () => {
         scan(`/sites/${SITE}/contents/property-definitions`, ['PropertyDefinitionsSanityCheck']).then(results => {
-            // The right value of a value of the wrong type can't be guessed: its check provides no fix for it
-            const noFix = results.errors.filter(e => e.errorType === 'INVALID_VALUE_TYPE');
+            // A single value stored for a multiple definition, or the opposite, has no fix
+            const noFix = results.errors.filter(e => e.errorType === 'INVALID_MULTI_VALUE_STATUS');
             // A value which breaks the constraints is fixed with a chosen value
             const chosen = results.errors.filter(e => e.errorType === 'INVALID_VALUE_CONSTRAINT');
             expect(noFix).to.have.length(1);
             expect(chosen).to.have.length(2);
             expect(noFix[0].fixable).to.be.false;
-            fixAll(results.resultsId, ['errorType;INVALID_VALUE_TYPE']).then(outcome => {
+            fixAll(results.resultsId, ['errorType;INVALID_MULTI_VALUE_STATUS']).then(outcome => {
                 expect(outcome).to.deep.equal({fixed: 0, failed: 0, failedIds: [], skipped: 1, alreadyFixed: 0});
             });
             fixAll(results.resultsId, ['errorType;INVALID_VALUE_CONSTRAINT']).then(outcome => {
                 expect(outcome).to.deep.equal({fixed: 0, failed: 0, failedIds: [], skipped: chosen.length, alreadyFixed: 0});
             });
-            fixAllReasons(results.resultsId, ['errorType;INVALID_VALUE_TYPE']).its('skippedReasons').should('deep.equal', [{reason: 'NO_FIX', count: 1}]);
+            fixAllReasons(results.resultsId, ['errorType;INVALID_MULTI_VALUE_STATUS']).its('skippedReasons').should('deep.equal', [{reason: 'NO_FIX', count: 1}]);
             fixAllReasons(results.resultsId, ['errorType;INVALID_VALUE_CONSTRAINT']).should('deep.equal', {skippedReasons: [{reason: 'TAKES_VALUES', count: chosen.length}], failures: []});
         });
     });
 
     it('keeps the reasons of the skips with the stored results', () => {
         scan(`/sites/${SITE}/contents/property-definitions`, ['PropertyDefinitionsSanityCheck']).then(results => {
-            const noFix = results.errors.filter(e => e.errorType === 'INVALID_VALUE_TYPE');
+            const noFix = results.errors.filter(e => e.errorType === 'INVALID_MULTI_VALUE_STATUS');
             const chosen = results.errors.filter(e => e.errorType === 'INVALID_VALUE_CONSTRAINT');
             // One fix of all per error type: the filters are keyed by the name of the column they filter
-            fixAll(results.resultsId, ['errorType;INVALID_VALUE_TYPE']).then(outcome => {
+            fixAll(results.resultsId, ['errorType;INVALID_MULTI_VALUE_STATUS']).then(outcome => {
                 expect(outcome.fixed).to.equal(0);
                 expect(outcome.skipped).to.equal(noFix.length);
             });
