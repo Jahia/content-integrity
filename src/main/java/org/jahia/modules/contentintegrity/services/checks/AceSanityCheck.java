@@ -42,6 +42,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -51,6 +52,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import static org.jahia.modules.contentintegrity.api.Constants.ACE_TYPE_DENY;
 import static org.jahia.modules.contentintegrity.api.Constants.ACE_TYPE_GRANT;
 import static org.jahia.modules.contentintegrity.api.Constants.ACL;
 import static org.jahia.modules.contentintegrity.api.Constants.EDIT_WORKSPACE;
@@ -123,7 +125,8 @@ public class AceSanityCheck extends AbstractContentIntegrityCheck implements
             NO_PRINCIPAL, INVALID_PRINCIPAL, NO_ACE_TYPE_PROP, INVALID_ACE_TYPE_PROP,
             NO_SOURCE_ACE_PROP, EMPTY_SOURCE_ACE_PROP, SOURCE_ACE_BROKEN_REF, INVALID_EXTERNAL_ACE_PATH,
             SOURCE_ACE_NOT_TYPE_GRANT, MISSING_EXTERNAL_ACE, ROLES_DIFFER_ON_SOURCE_ACE,
-            NO_ROLES_PROP, INVALID_NODENAME, INVALID_ROLES_PROP, ROLE_DOESNT_EXIST);
+            NO_ROLES_PROP, INVALID_NODENAME, INVALID_ROLES_PROP, ROLE_DOESNT_EXIST,
+            DUPLICATED_REF_SRC_ACE, MISSING_SITE_PRIVILEGED_GRP_MEMBER);
 
     private final ContentIntegrityCheckConfiguration configurations;
     private final Map<String, Role> roles = new HashMap<>();
@@ -361,6 +364,33 @@ public class AceSanityCheck extends AbstractContentIntegrityCheck implements
         return false;
     }
 
+    /*
+     * Whether the ACL listener creates the external ACE of a GRANT ACE, as AclListener.createOrUpdateExternalACE decides
+     * it: it creates none when the node of its scope does not exist in the workspace of the ACE, for example the
+     * formFactory folder of a site without forms, nor, for a scope in the current site, when the principal can't be
+     * resolved or belongs to another site than the one of this node. Such an external ACE is not missing.
+     */
+    private boolean isExternalAceExpected(JCRNodeWrapper ace, String scope) throws RepositoryException {
+        final Matcher matcher = CURRENT_SITE_PATTERN.matcher(scope);
+        final boolean inCurrentSite = matcher.find();
+        final JCRSiteNode aceSite = ace.getResolveSite();
+        if (inCurrentSite && aceSite == null) return false;
+        final String path = inCurrentSite ? matcher.replaceFirst(Matcher.quoteReplacement(aceSite.getPath())) : scope;
+        final JCRSessionWrapper session = ace.getSession();
+        if (!session.nodeExists(path)) return false;
+        if (!inCurrentSite) return true;
+
+        if (!ace.hasProperty(J_PRINCIPAL)) return false;
+        if (userService == null) userService = BundleUtils.getOsgiService(JahiaUserManagerService.class, null);
+        if (groupService == null) groupService = BundleUtils.getOsgiService(JahiaGroupManagerService.class, null);
+        final JCRNodeWrapper principal = getPrincipal(aceSite.getSiteKey(), ace.getPropertyAsString(J_PRINCIPAL));
+        final JCRSiteNode principalSite = principal == null ? null : principal.getResolveSite();
+        if (principalSite == null) return false;
+        if (StringUtils.equals(principalSite.getSiteKey(), JahiaSitesService.SYSTEM_SITE_KEY)) return true;
+        final JCRSiteNode scopeSite = session.getNode(path).getResolveSite();
+        return scopeSite != null && StringUtils.equals(principalSite.getSiteKey(), scopeSite.getSiteKey());
+    }
+
     private List<String> getRoleNames(JCRNodeWrapper ace, ContentIntegrityErrorList errors, JCRNodeWrapper checkedNode) throws RepositoryException {
         return Arrays.stream(ace.getProperty(J_ROLES).getValues()).map(jcrValueWrapper -> {
             try {
@@ -396,7 +426,7 @@ public class AceSanityCheck extends AbstractContentIntegrityCheck implements
                 } else if (isGrantAce) {
                     final Role role = roles.get(roleName);
                     for (String extPerm : role.getExternalPermissions().keySet()) {
-                        if (!hasExternalAce(aceNode, extPerm))
+                        if (!hasExternalAce(aceNode, extPerm) && isExternalAceExpected(aceNode, role.getExternalPermissions().get(extPerm)))
                             errors.addError(createError(aceNode, MISSING_EXTERNAL_ACE)
                                     .addExtraInfo("role", roleName)
                                     .addExtraInfo("external-permissions", extPerm)
@@ -499,7 +529,8 @@ public class AceSanityCheck extends AbstractContentIntegrityCheck implements
             return;
         }
 
-        if (node.hasProperty(J_PRINCIPAL)) {
+        // An entry which denies a role gives no access: its principal needs no membership, as the ACL listener tells
+        if (node.hasProperty(J_PRINCIPAL) && !isDenyAce(node)) {
             final String principalName = node.getProperty(J_PRINCIPAL).getString();
             JCRSiteNode site = null;
             JCRGroupNode sitePrivGroup = null;
@@ -572,7 +603,53 @@ public class AceSanityCheck extends AbstractContentIntegrityCheck implements
         if (errorType.equals(ROLE_DOESNT_EXIST)) {
             return removeMissingRoles(ace);
         }
+        if (errorType.equals(DUPLICATED_REF_SRC_ACE)) {
+            return removeDuplicatedSourceAces(ace);
+        }
+        if (errorType.equals(MISSING_SITE_PRIVILEGED_GRP_MEMBER)) {
+            return addSitePrivilegedMember(ace);
+        }
         return false;
+    }
+
+    private static boolean isDenyAce(JCRNodeWrapper ace) throws RepositoryException {
+        return ace.hasProperty(J_ACE_TYPE) && StringUtils.equals(ACE_TYPE_DENY, ace.getPropertyAsString(J_ACE_TYPE));
+    }
+
+    /*
+     * Rewrites the j:sourceAce property of an external ACE with each source once, in the order of their first reference,
+     * with the listeners disabled since the sources do not change. Each workspace is fixed by its own error.
+     */
+    private boolean removeDuplicatedSourceAces(JCRNodeWrapper externalAce) throws RepositoryException {
+        if (!externalAce.isNodeType(JNT_EXTERNAL_ACE) || !externalAce.hasProperty(J_SOURCE_ACE)) return false;
+        final JCRValueWrapper[] values = externalAce.getProperty(J_SOURCE_ACE).getValues();
+        final Map<String, Value> sources = new LinkedHashMap<>();
+        for (JCRValueWrapper value : values) sources.putIfAbsent(value.getString(), value);
+        if (sources.size() == values.length) return true;
+        return executeWithDisabledListeners(() -> {
+            externalAce.setProperty(J_SOURCE_ACE, sources.values().toArray(new Value[0]));
+            externalAce.saveSession();
+        });
+    }
+
+    /*
+     * Adds the principal to the members of the group site-privileged of the site, as the ACL listener does when it grants
+     * a privileged role. The membership is written in default, from where the groups are read in both workspaces.
+     */
+    private boolean addSitePrivilegedMember(JCRNodeWrapper ace) throws RepositoryException {
+        if (isDenyAce(ace) || !ace.hasProperty(J_PRINCIPAL)) return false;
+        final JCRSiteNode site = ace.getResolveSite();
+        if (site == null) return false;
+        if (userService == null) userService = BundleUtils.getOsgiService(JahiaUserManagerService.class, null);
+        if (groupService == null) groupService = BundleUtils.getOsgiService(JahiaGroupManagerService.class, null);
+        final JCRSessionWrapper defaultSession = JCRUtils.getSystemSession(EDIT_WORKSPACE, true);
+        final JCRGroupNode group = groupService.lookupGroup(site.getSiteKey(), SITE_PRIVILEGED_GROUPNAME, defaultSession);
+        final JCRNodeWrapper principal = getPrincipal(site.getSiteKey(), ace.getPropertyAsString(J_PRINCIPAL));
+        if (group == null || principal == null) return false;
+        if (group.isMember(principal)) return true;
+        group.addMember(principal);
+        defaultSession.save();
+        return group.isMember(principal);
     }
 
     /*
@@ -631,9 +708,8 @@ public class AceSanityCheck extends AbstractContentIntegrityCheck implements
     }
 
     private boolean removeRolesOfInvalidPrincipal(JCRNodeWrapper ace) throws RepositoryException {
-        // The fix runs in the default workspace only: the live copies of the roles are corrected by the publication of
-        // the ACL, not by a fix of live
-        if (!EDIT_WORKSPACE.equals(ace.getSession().getWorkspace().getName())) return false;
+        // The live copies of the roles are corrected by the publication of the ACL, not by a change in live
+        if (!EDIT_WORKSPACE.equals(ace.getSession().getWorkspace().getName())) return publishRemovedRolesOfInvalidPrincipal(ace);
 
         final JCRNodeWrapper node = ace.getParent().getParent();
         final String principal = ace.getPropertyAsString(J_PRINCIPAL);
@@ -647,8 +723,8 @@ public class AceSanityCheck extends AbstractContentIntegrityCheck implements
             rolesRem.put(r.getString(), "REMOVE");
         }
         // Read before the fix changes the ACL: the publication below carries the correction of the fix only when the
-        // ACL held no other unpublished change
-        final boolean aclInSyncWithLive = RepairUtils.isAclInSyncWithLive(node);
+        // ACL held no other unpublished change than the entries of the invalid principal
+        final boolean aclInSyncWithLive = RepairUtils.isAclInSyncWithLive(node, principal);
         if (node.changeRoles(principal, rolesRem)) {
             node.saveSession();
             // The live copies of the roles of the invalid principal would stay otherwise: the published ACE only is
@@ -659,6 +735,46 @@ public class AceSanityCheck extends AbstractContentIntegrityCheck implements
             return true;
         }
         return false;
+    }
+
+    /*
+     * In live, the roles of the invalid principal are removed by the publication of the ACL of the default workspace. The
+     * ACE still holding them in default is fixed there first, which publishes the ACL. When default is already fixed, for
+     * example by a version which did not publish the ACL, the ACL is published when it differs from live by the entries
+     * of the invalid principal only: otherwise its other unpublished changes await a review, and the error stays.
+     */
+    private boolean publishRemovedRolesOfInvalidPrincipal(JCRNodeWrapper liveAce) throws RepositoryException {
+        final String principal = liveAce.getPropertyAsString(J_PRINCIPAL);
+        final String aceIdentifier = liveAce.getIdentifier();
+        final String nodeIdentifier = liveAce.getParent().getParent().getIdentifier();
+        final JCRSessionWrapper defaultSession = JCRUtils.getSystemSession(EDIT_WORKSPACE, true);
+        if (principal == null || defaultSession == null || !JCRUtils.nodeExists(nodeIdentifier, defaultSession)) return false;
+
+        if (JCRUtils.nodeExists(aceIdentifier, defaultSession)) {
+            final JCRNodeWrapper defaultAce = defaultSession.getNodeByIdentifier(aceIdentifier);
+            if (StringUtils.equals(principal, defaultAce.getPropertyAsString(J_PRINCIPAL)) && defaultAce.hasProperty(J_ROLES)
+                    && defaultAce.getProperty(J_ROLES).getValues().length > 0) {
+                return removeRolesOfInvalidPrincipal(defaultAce) && !holdsRolesInLive(aceIdentifier, principal);
+            }
+        }
+
+        final JCRNodeWrapper defaultNode = defaultSession.getNodeByIdentifier(nodeIdentifier);
+        if (!defaultNode.hasNode(ACL)) return false;
+        if (!RepairUtils.isAclInSyncWithLive(defaultNode, principal)) {
+            logger.warn("{} is not published by the fix, since it has other unpublished changes than the roles of {}: publish it once they are reviewed",
+                    defaultNode.getNode(ACL).getPath(), principal);
+            return false;
+        }
+        RepairUtils.publishAclAsRoot(defaultNode.getNode(ACL), true);
+        return !holdsRolesInLive(aceIdentifier, principal);
+    }
+
+    private static boolean holdsRolesInLive(String aceIdentifier, String principal) throws RepositoryException {
+        final JCRSessionWrapper liveSession = JCRUtils.getSystemSession(LIVE_WORKSPACE, true);
+        if (liveSession == null || !JCRUtils.nodeExists(aceIdentifier, liveSession)) return false;
+        final JCRNodeWrapper ace = liveSession.getNodeByIdentifier(aceIdentifier);
+        return StringUtils.equals(principal, ace.getPropertyAsString(J_PRINCIPAL)) && ace.hasProperty(J_ROLES)
+                && ace.getProperty(J_ROLES).getValues().length > 0;
     }
 
     /**
@@ -732,16 +848,24 @@ public class AceSanityCheck extends AbstractContentIntegrityCheck implements
     /*
      * The ACL listener creates the missing external ACE when the ACE is saved. It can't when an external ACE already sits
      * at the expected place for other external permissions: the error is then not fixed, and the ACE is not published.
+     * An error stored by a scan of a version which did not tell when the listener creates no external ACE, such as for
+     * a scope node which does not exist, is not an error: it is fixed without any change.
      */
     private boolean triggerAclListener(JCRNodeWrapper ace, ContentIntegrityError error) throws RepositoryException {
         if (!ace.hasProperty(J_ACE_TYPE)) {
             logger.error(String.format("Impossible to fix %s since it has no property %s", ace.getPath(), J_ACE_TYPE));
             return false;
         }
+        final Object externalPermissions = error.getExtraInfos().get("external-permissions");
+        final Object scope = error.getExtraInfos().get("external-ace-scope");
+        if (scope != null && !isExternalAceExpected(ace, scope.toString())) {
+            logger.info("No external ACE {} is expected for {}, as the ACL listener creates none for the scope {}: nothing to fix",
+                    externalPermissions, ace.getPath(), scope);
+            return true;
+        }
         final boolean aclInSync = RepairUtils.isAclInSyncWithLive(ace.getParent().getParent());
         ace.setProperty(J_ACE_TYPE, ace.getPropertyAsString(J_ACE_TYPE));
         ace.saveSession();
-        final Object externalPermissions = error.getExtraInfos().get("external-permissions");
         if (externalPermissions != null && !hasExternalAce(ace, externalPermissions.toString())) {
             logger.warn("The ACL listener did not create the external ACE {} of {}", externalPermissions, ace.getPath());
             return false;

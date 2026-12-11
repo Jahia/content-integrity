@@ -4,6 +4,8 @@
 // - LOCK_OF_UNKNOWN_PROCESS: unknown-process, locked for validation by a publication process which doesn't exist,
 //   custom-lock-of-unknown-process, locked by the lock step of a workflow definition, of a process which doesn't exist,
 //   lost-lock, whose JCR lock was lost as after a crash: only the type and the token of the process stay on the node
+// - lost-lock-with-owner, a lost lock whose owner and depth stay too, which Jackrabbit no longer holds: the fix removes
+//   them with the type and the token, instead of leaving an INCONSISTENT_LOCK
 // - lost-lock-type-removed, a second lost lock whose type a spec removes after the scan: the fix of LOCK_OF_UNKNOWN_PROCESS
 //   then finds no type to remove, and keeps the token, which goes only once no type remains
 // - LOCK_PROPERTIES_IN_LIVE: workflow-ended and unknown-process, published for the first time while locked: their lock
@@ -47,7 +49,7 @@ publication.publish([publishedBeforeLock.identifier], "default", "live", false, 
 publication.unlockForPublication([publishedBeforeLock.identifier], "default", "publication-process-999999997")
 
 // The JCR lock is lost, as after a crash: only the type and the token of the process stay on the node, which no lock
-// holds anymore, as the files of the Antalis preproduction. Written raw, since the publication lock cannot be unlocked
+// holds anymore. Written raw, since the publication lock cannot be unlocked
 // without its token
 def lostLock = text("lost-lock")
 session.save()
@@ -57,6 +59,22 @@ try {
     realLostLock.setProperty("j:lockTypes", [" publication-process-999999995 :validation"] as String[])
     realLostLock.setProperty("j:locktoken", "token-of-the-lost-process")
     realLostLock.getSession().save()
+} finally {
+    JCRObservationManager.setAllEventListenersDisabled(false)
+}
+
+// A lost lock whose owner and depth stay as well: protected properties, written as Jackrabbit does it
+def lostLockWithOwner = text("lost-lock-with-owner")
+session.save()
+JCRObservationManager.setAllEventListenersDisabled(true)
+try {
+    def realNode = session.getNodeByIdentifier(lostLockWithOwner.identifier).getRealNode()
+    realNode.setProperty("j:lockTypes", [" publication-process-999999993 :validation"] as String[])
+    realNode.setProperty("j:locktoken", "token-of-a-lost-process-with-owner")
+    def jcrName = { String local -> org.apache.jackrabbit.spi.commons.name.NameFactoryImpl.getInstance().create("http://www.jcp.org/jcr/1.0", local) }
+    realNode.internalSetProperty(jcrName("lockOwner"), org.apache.jackrabbit.core.value.InternalValue.create("root"))
+    realNode.internalSetProperty(jcrName("lockIsDeep"), org.apache.jackrabbit.core.value.InternalValue.create(false))
+    realNode.getSession().save()
 } finally {
     JCRObservationManager.setAllEventListenersDisabled(false)
 }

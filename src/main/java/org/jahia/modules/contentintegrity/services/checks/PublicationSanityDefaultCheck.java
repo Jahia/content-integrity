@@ -20,6 +20,7 @@ import javax.jcr.PathNotFoundException;
 import javax.jcr.RepositoryException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -44,8 +45,11 @@ public class PublicationSanityDefaultCheck extends AbstractContentIntegrityCheck
     public static final ContentIntegrityErrorType PATH_CONFLICT = createErrorType("PATH_CONFLICT", "Live node with same path but different uuid", true);
     public static final ContentIntegrityErrorType DIFFERENT_PT = createErrorType("DIFFERENT_PT", "Live node with same uuid but different primary type", true);
 
-    // A node at another path or of another type in live needs an analysis: only a missing live node is fixed
-    private static final Collection<ContentIntegrityErrorType> FIXABLE_ERRORS = Arrays.asList(NO_LIVE_NODE);
+    /*
+     * A node of another type in live, or whose live path is used by another node, needs an analysis. A node at another
+     * path in live, which can't be published since it has no pending modification, is made publishable again
+     */
+    private static final Collection<ContentIntegrityErrorType> FIXABLE_ERRORS = Arrays.asList(NO_LIVE_NODE, DIFFERENT_PATH);
 
     private final Map<String, Object> inheritedErrors = new HashMap<>();
     private String scanRoot = null;
@@ -162,6 +166,7 @@ public class PublicationSanityDefaultCheck extends AbstractContentIntegrityCheck
      */
     @Override
     public boolean fixError(JCRNodeWrapper node, ContentIntegrityError integrityError) throws RepositoryException {
+        if (integrityError.getErrorType().equals(DIFFERENT_PATH)) return markAsModified(node);
         if (!integrityError.getErrorType().equals(NO_LIVE_NODE)) return false;
         final String uuid = node.getIdentifier();
         if (JCRUtils.nodeExists(uuid, JCRUtils.getSystemSession(Constants.LIVE_WORKSPACE, true))) return true;
@@ -188,5 +193,27 @@ public class PublicationSanityDefaultCheck extends AbstractContentIntegrityCheck
         node.getProperty(PUBLISHED).remove();
         node.getSession().save();
         return true;
+    }
+
+    /*
+     * DIFFERENT_PATH: the node was moved without being marked as modified, for example by a script, so Jahia sees nothing
+     * to publish, and the live node stays at its former path. Its last modification date is set to now, at the Jackrabbit
+     * level with the listeners disabled, as the fake modification that the documentation advises: the node can be
+     * published again, which moves the live node to the path of the node. Nothing is published by the fix.
+     * The error is checked again first: a node which is at the same path in live by then, or which has some pending
+     * modifications, such as a node moved again by an editor, is left as it is.
+     */
+    private boolean markAsModified(JCRNodeWrapper node) throws RepositoryException {
+        final JCRSessionWrapper liveSession = JCRUtils.getSystemSession(LIVE_WORKSPACE, true);
+        if (!JCRUtils.nodeExists(node.getIdentifier(), liveSession)) return true;
+        if (StringUtils.equals(node.getPath(), liveSession.getNodeByIdentifier(node.getIdentifier()).getPath())) return true;
+        if (JCRUtils.hasPendingModifications(node)) return true;
+        RepairUtils.runWithListenersDisabled(() -> {
+            final Node realNode = node.getRealNode();
+            realNode.setProperty(Constants.JCR_LASTMODIFIED, Calendar.getInstance());
+            realNode.getSession().save();
+        });
+        node.getSession().refresh(false);
+        return JCRUtils.hasPendingModifications(node);
     }
 }

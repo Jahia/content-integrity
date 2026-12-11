@@ -28,7 +28,7 @@ import static org.jahia.modules.contentintegrity.api.Constants.JAHIAMIX_MARKED_F
 import static org.jahia.modules.contentintegrity.api.Constants.WORKINPROGRESS;
 import static org.jahia.modules.contentintegrity.api.Constants.WORKINPROGRESS_LANGUAGES;
 import static org.jahia.modules.contentintegrity.api.Constants.WORKINPROGRESS_STATUS;
-import static org.jahia.modules.contentintegrity.api.Constants.WORKINPROGRESS_STATUS_DISABLED;
+import static org.jahia.modules.contentintegrity.api.Constants.WORKINPROGRESS_STATUS_ALLCONTENT;
 
 @Component(service = ContentIntegrityCheck.class, immediate = true)
 public class WorkspaceSpecificDefinitionsCheck extends AbstractContentIntegrityCheck implements ContentIntegrityCheck.IsConfigurable, ContentIntegrityCheck.SupportsIntegrityErrorFix {
@@ -54,7 +54,7 @@ public class WorkspaceSpecificDefinitionsCheck extends AbstractContentIntegrityC
     private static final String WS_LIVE_PROPERTIES_KEY = "ws-live-specific-props";
     private static final String WS_LIVE_PROPERTIES_DEFAULT_VAL = "";
     private static final String WS_LIVE_PROP_VALUES_KEY = "ws-live-specific-props-values";
-    private static final String WS_LIVE_PROP_VALUES_DEFAULT_VAL = WORKINPROGRESS_STATUS + OPERATOR_EQUAL + WORKINPROGRESS_STATUS_DISABLED;
+    private static final String WS_LIVE_PROP_VALUES_DEFAULT_VAL = WORKINPROGRESS_STATUS + OPERATOR_NOT_EQUAL + WORKINPROGRESS_STATUS_ALLCONTENT;
 
     private final ContentIntegrityCheckConfiguration configurations;
 

@@ -11,7 +11,27 @@
 
 ### Jahia 8
 
-#### <a name="latest"></a><a name="v4-1-1"></a>4.1.1
+#### <a name="latest"></a><a name="v4-1-2"></a>4.1.2
+
+Required Jahia version: 8.1.5.0
+
+* Fixed: `AceSanityCheck` reported `MISSING_EXTERNAL_ACE` for an external entry that Jahia never creates, whose fix then always failed: when the node where the external permissions apply does not exist, such as the `formFactory` folder of a site without forms, or, for external permissions in the current site, when the principal can't be found or belongs to another site. The check decides it now as the ACL listener does, and the fix of such an error stored by an earlier version ends as fixed, without any change
+* Fixed: the fix of `INVALID_PRINCIPAL` in `live` always failed. It publishes now the access control list of `default`, fixed there first when the roles are still granted, which corrects the `live` copies left by the fixes of `default` of 4.1.0, which did not publish. The access control list is published when it differs from `live` by the entries of the invalid principal only, in both workspaces
+* Fixed: `UnreadablePublicationStatusCheck` reported in `live` the nodes which exist in `default` and can't be read in a language, such as an unpublished translation or a language not active in live, while the publication service reads in `live` only the nodes deleted from `default`. The error is raised in `live` only on such nodes now
+* Fixed: `PropertyDefinitionsSanityCheck` raised a `FRAMEWORK_ERROR` "Impossible to load the property definition" for a property whose definition is not internationalized, written in a translation node, such as `j:linkType`. It raises now `UNDECLARED_PROPERTY` in the language of the translation, whose fix removes the property from the translation node only: Jahia reads such a property from the node
+* Fixed: `ReferencesSanityCheck` raised a `FRAMEWORK_ERROR` "Skipping ... as its definition is inconsistent" for each property without definition, already reported by `PropertyDefinitionsSanityCheck`, such as `UNDECLARED_PROPERTY`. It skips them now without error
+* Fixed: `AceSanityCheck` reported `MISSING_SITE_PRIVILEGED_GRP_MEMBER` on an entry which denies a privileged role, which gives no access
+* Fixed: `WipSanityCheck` reported `WIP_IN_LIVE` on each published node with a work in progress property, which the publication copies to `live` with the statuses `DISABLED` and `LANGUAGES`: the fix removed them, and the next publication wrote them back. Only the status `ALL_CONTENT`, which is never published, is reported in `live` now. Likewise, the default configuration of `WorkspaceSpecificDefinitionsCheck` allows in `live` any status but `ALL_CONTENT` (`ws-live-specific-props-values`: `j:workInProgressStatus!=ALL_CONTENT`), instead of `DISABLED` only: a configuration saved with the former default keeps it
+* Fixed: the fix of `NO_DEFAULT_NODE` copied to `default` a node whose type or mixin is not declared (`GHOST_NODE_TYPE`, `UNDECLARED_NODE_TYPE`), with the errors it has in `live`, also when the error was on its translation node. It fails now on such a node, and on a node whose missing ancestor is such a node, and tells to start the module of the type or to fix the error of the type first
+* Fixed: the fix of `LOCK_OF_UNKNOWN_PROCESS` left `jcr:lockOwner` and `jcr:lockIsDeep` on a node which no lock holds anymore, reported as `INCONSISTENT_LOCK` by the next scan. It removes them with the last lock type and the token
+* New fix for `MISSING_SITE_PRIVILEGED_GRP_MEMBER`: adds the principal to the group `site-privileged` of the site
+* New fix for `DIFFERENT_PATH`: marks the node as modified, so that it can be published again, without publishing it
+* The fix of `NO_DEFAULT_NODE` tells why it fails when another node uses the path in `default` (`PATH_CONFLICT`)
+* New fix for `DUPLICATED_REF_SRC_ACE`: keeps each source entry once in `j:sourceAce`
+* New fix for `INVALID_VALUE_TYPE`: converts a value to the type of its definition when its text is kept, such as a number stored for a `string` definition
+* The fix of `LOCK_OF_UNKNOWN_PROCESS` logs no stack trace when the node holds no lock anymore, which is expected: the error dumper of Jahia wrote it to a file
+
+#### <a name="v4-1-1"></a>4.1.1
 
 Required Jahia version: 8.1.5.0
 

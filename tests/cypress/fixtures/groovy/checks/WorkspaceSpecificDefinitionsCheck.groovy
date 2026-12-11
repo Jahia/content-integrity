@@ -1,6 +1,7 @@
 // Fixtures of WorkspaceSpecificDefinitionsCheck, under /sites/SITEKEY/contents/workspace-specific-definitions
 // - UNEXPECTED_TYPE: in live, a node flagged with jmix:markedForDeletion, a type allowed only in default (default configuration)
-// - UNEXPECTED_PROP_VALUE: in live, j:workInProgressStatus=ALL_CONTENT, while only DISABLED is allowed in live (default configuration)
+// - UNEXPECTED_PROP_VALUE: in live, j:workInProgressStatus=ALL_CONTENT, a status the publication never copies to live (default configuration)
+// Not reported: in live, the statuses DISABLED and LANGUAGES copied by the publication
 // - UNEXPECTED_PROP: in default, a node with j:liveProperties, once the check is configured to allow it only in live
 import org.jahia.bin.filters.jcr.JcrSessionFilter
 import org.jahia.osgi.BundleUtils
@@ -29,7 +30,11 @@ def factory = BundleUtils.getOsgiService(JCRSessionFactory.class, null)
 def session = factory.getCurrentSystemSession("default", Locale.ENGLISH, null)
 def contents = session.getNode("/sites/SITEKEY/contents")
 def folder = contents.addNode("workspace-specific-definitions", "jnt:contentFolder")
-["unexpected-type", "unexpected-property-value", "unexpected-property"].each { folder.addNode(it, "jnt:text").setProperty("text", it) }
+["unexpected-type", "unexpected-property-value", "unexpected-property", "published-wip-disabled", "published-wip-languages"].each { folder.addNode(it, "jnt:text").setProperty("text", it) }
+folder.getNode("published-wip-disabled").setProperty("j:workInProgressStatus", "DISABLED")
+folder.getNode("published-wip-disabled").setProperty("j:workInProgressLanguages", new String[0])
+folder.getNode("published-wip-languages").setProperty("j:workInProgressStatus", "LANGUAGES")
+folder.getNode("published-wip-languages").setProperty("j:workInProgressLanguages", ["fr"] as String[])
 session.save()
 def user = factory.getCurrentUser()
 factory.setCurrentUser(BundleUtils.getOsgiService(JahiaUserManagerService.class, null).lookupRootUser().getJahiaUser())

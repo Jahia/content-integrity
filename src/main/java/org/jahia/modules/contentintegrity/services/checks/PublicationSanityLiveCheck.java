@@ -18,6 +18,7 @@ import org.jahia.services.content.nodetypes.ExtendedNodeType;
 import org.osgi.service.component.annotations.Component;
 
 import javax.jcr.ItemNotFoundException;
+import javax.jcr.Node;
 import javax.jcr.Property;
 import javax.jcr.PropertyIterator;
 import javax.jcr.RepositoryException;
@@ -354,6 +355,27 @@ public class PublicationSanityLiveCheck extends AbstractContentIntegrityCheck im
     public boolean fixError(JCRNodeWrapper node, ContentIntegrityError integrityError) throws RepositoryException {
         final String uuid = node.getIdentifier();
         if (integrityError.getErrorType().equals(NO_DEFAULT_NODE)) {
+            // The live node is published to its path in default: another node at this path, which PublicationSanityDefaultCheck
+            // reports as PATH_CONFLICT, makes the publication fail, and only an analysis tells which node to keep
+            final JCRSessionWrapper defaultSession = JCRUtils.getSystemSession(Constants.EDIT_WORKSPACE, true);
+            if (defaultSession.nodeExists(node.getPath()) && !StringUtils.equals(defaultSession.getNode(node.getPath()).getIdentifier(), uuid)) {
+                throw new RepositoryException(String.format("The path %s is used in default by another node, %s (PATH_CONFLICT): " +
+                        "rename or delete one of the two nodes, then fix the error again", node.getPath(), defaultSession.getNode(node.getPath()).getIdentifier()));
+            }
+            // A node whose type is undeclared would be copied as is to default, with the errors it has in live: its module
+            // has to be started again, or the node deleted by the fix of UndeclaredNodeTypesCheck. The publication creates
+            // the ancestors missing in default as well, such as the node of a translation node: they are checked too
+            for (Node restored = node.getRealNode(); ; restored = restored.getParent()) {
+                final String undeclaredType = UndeclaredNodeTypesCheck.describeUndeclaredType(restored);
+                if (undeclaredType != null) {
+                    // Without the path, so that the fix of all the errors counts the failures of a type together
+                    throw new RepositoryException(String.format("The %s has the type %s, which is not declared, and the fix would copy it to " +
+                            "default. Start the module which declares the type, or fix the error of UndeclaredNodeTypesCheck, then fix this " +
+                            "error again", restored.isSame(node.getRealNode()) ? "node" : "parent node, which the fix creates in default too,",
+                            undeclaredType));
+                }
+                if (restored.getDepth() == 0 || JCRUtils.nodeExists(restored.getParent().getIdentifier(), defaultSession)) break;
+            }
             RepairUtils.publishAsRoot(Collections.singletonList(uuid), Constants.LIVE_WORKSPACE, Constants.EDIT_WORKSPACE);
             return JCRUtils.nodeExists(uuid, JCRUtils.getSystemSession(Constants.EDIT_WORKSPACE, true));
         }

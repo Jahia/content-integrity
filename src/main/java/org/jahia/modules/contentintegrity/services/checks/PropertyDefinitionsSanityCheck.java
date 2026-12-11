@@ -394,8 +394,13 @@ public class PropertyDefinitionsSanityCheck extends AbstractContentIntegrityChec
                     continue;
                 if (namedPropertyDefinitions.containsKey(pName)) {
                     if (isI18n && propertyDefinition != null) {
-                        isUndeclared = !namedPropertyDefinitions.get(pName).isInternationalized() &&
-                                !isTranslationTypeParent(propertyDefinition.getDeclaringNodeType().getName());
+                        // A property of a translation node is declared by an internationalized definition, or by the
+                        // translation node itself. A property whose definition is not internationalized, written in a
+                        // translation node, is accepted by Jackrabbit through the residual definitions of jnt:translation,
+                        // but Jahia reads it from the node: it is undeclared in the translation node
+                        final ExtendedPropertyDefinition named = namedPropertyDefinitions.get(pName);
+                        isUndeclared = !named.isInternationalized() &&
+                                !isTranslationTypeParent(named.getDeclaringNodeType().getName());
                     } else {
                         isUndeclared = namedPropertyDefinitions.get(pName).isInternationalized() != isI18n;
                     }
@@ -828,16 +833,59 @@ public class PropertyDefinitionsSanityCheck extends AbstractContentIntegrityChec
             });
             return true;
         }
+        if (INVALID_VALUE_TYPE.equals(error.getErrorType())) {
+            if (StringUtils.startsWith(target.getPath(), "/modules/")) return false;
+            return convertValues(target, propertyName);
+        }
         return false;
     }
 
     /*
-     * The right value of a value of the wrong type, or of a property whose single or multiple status changed, can't be guessed,
-     * and a node validator tells no value: these errors are not fixable.
+     * A value of the wrong type is converted to the type of its definition, when the conversion keeps it as it is, such as
+     * the number 6 stored for a string definition: its text is the same once converted, and matches the constraints of the
+     * definition. Otherwise its right value can't be guessed, and the property is left to fix by hand. The property is
+     * rewritten with the listeners disabled, as the other fixes of the definitions do.
+     */
+    private boolean convertValues(JCRNodeWrapper target, String propertyName) throws RepositoryException {
+        final ExtendedPropertyDefinition definition = getFixedPropertyDefinition(target, propertyName);
+        final Node realNode = target.getRealNode();
+        if (definition == null || !realNode.hasProperty(propertyName)) return false;
+        final Property property = realNode.getProperty(propertyName);
+        // The single or multiple status is INVALID_MULTI_VALUE_STATUS, not fixed here
+        if (property.isMultiple() != definition.isMultiple()) return false;
+        final int type = getFixValueType(definition);
+        if (property.getType() == type) return true;
+
+        final Value[] stored = property.isMultiple() ? property.getValues() : new Value[]{property.getValue()};
+        final Value[] converted = new Value[stored.length];
+        for (int i = 0; i < stored.length; i++) {
+            final String text = stored[i].getString();
+            try {
+                converted[i] = createFixValue(target, text, type);
+            } catch (RepositoryException e) {
+                logger.info("The value {} of the property {} on {} can't be converted to {}: the error has to be fixed by hand",
+                        text, propertyName, target.getPath(), PropertyType.nameFromValue(type));
+                return false;
+            }
+            if (!StringUtils.equals(converted[i].getString(), text) || !constraintIsValid(converted[i], definition, createEmptyErrorsList(), target)) {
+                logger.info("The value {} of the property {} on {} would change once converted to {}, or breaks the constraints of its definition: the error has to be fixed by hand",
+                        text, propertyName, target.getPath(), PropertyType.nameFromValue(type));
+                return false;
+            }
+        }
+        RepairUtils.runWithListenersDisabled(() -> RepairUtils.replacePropertyRaw(realNode, propertyName, converted, definition.isMultiple()));
+        target.getSession().refresh(false);
+        return true;
+    }
+
+    /*
+     * The right value of a property whose single or multiple status changed can't be guessed, nor the one of a value of the
+     * wrong type which can't be converted, and a node validator tells no value: INVALID_VALUE_TYPE is offered a fix, which
+     * fails when the value can't be converted as it is.
      */
     @Override
     public boolean isFixable(ContentIntegrityError error) {
-        return UNDECLARED_PROPERTY.equals(error.getErrorType()) || takesValues(error);
+        return UNDECLARED_PROPERTY.equals(error.getErrorType()) || INVALID_VALUE_TYPE.equals(error.getErrorType()) || takesValues(error);
     }
 
     /*

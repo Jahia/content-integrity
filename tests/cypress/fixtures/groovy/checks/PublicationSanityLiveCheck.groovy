@@ -1,5 +1,9 @@
 // Fixtures of PublicationSanityLiveCheck, under /sites/SITEKEY/contents/publication-live
 // - NO_DEFAULT_NODE: a published node, deleted from the default workspace only
+// - NO_DEFAULT_NODE on a path used in default by another node (path-taken-in-default), whose fix fails and tells why
+// - NO_DEFAULT_NODE on a node whose type is registered for a module which is not installed (ghost-type), whose fix fails
+//   and tells why, instead of copying the node to default, as well as on its translation node, whose publication would
+//   copy the node too
 // - UNEXPECTED_UGC: a published node, flagged as UGC (j:originWS=live) in live
 // - INCONSISTENT_UGC: a published node, without j:originWS in live
 // Once the deep comparison of the published nodes is configured:
@@ -12,7 +16,10 @@ import org.jahia.osgi.BundleUtils
 import org.jahia.services.content.JCRObservationManager
 import org.jahia.services.content.JCRPublicationService
 import org.jahia.services.content.JCRSessionFactory
+import org.jahia.services.content.JCRStoreService
+import org.jahia.services.content.nodetypes.NodeTypeRegistry
 import org.jahia.services.usermanager.JahiaUserManagerService
+import org.springframework.core.io.ByteArrayResource
 
 final String FOLDER = "/sites/SITEKEY/contents/publication-live"
 
@@ -48,9 +55,17 @@ def publish = { String uuid ->
 
 JcrSessionFilter.endRequest()
 removeEverywhere(FOLDER)
+// A type registered for a module which is not installed is a ghost type for UndeclaredNodeTypesCheck
+final String GHOST_SYSTEM_ID = "content-integrity-tests-live-orphan"
+BundleUtils.getOsgiService(NodeTypeRegistry.class, null).addDefinitionsFile(new ByteArrayResource(
+        "<jnt = 'http://www.jahia.org/jahia/nt/1.0'>\n<jmix = 'http://www.jahia.org/jahia/mix/1.0'>\n[jnt:ciTestLiveGhost] > jnt:content, jmix:droppableContent\n - title (string) i18n\n".getBytes("UTF-8")) {
+    String getFilename() { GHOST_SYSTEM_ID + ".cnd" }
+}, GHOST_SYSTEM_ID)
+BundleUtils.getOsgiService(JCRStoreService.class, null).deployDefinitions(GHOST_SYSTEM_ID)
 def session = factory.getCurrentSystemSession("default", Locale.ENGLISH, null)
 def folder = session.getNode("/sites/SITEKEY/contents").addNode("publication-live", "jnt:contentFolder")
-["no-default-node", "unexpected-ugc", "inconsistent-ugc", "different-mixins"].each { folder.addNode(it, "jnt:contentFolder") }
+["no-default-node", "path-taken-in-default", "unexpected-ugc", "inconsistent-ugc", "different-mixins"].each { folder.addNode(it, "jnt:contentFolder") }
+folder.addNode("ghost-type", "jnt:ciTestLiveGhost").setProperty("title", "Ghost")
 def target = folder.addNode("target", "jnt:text")
 target.setProperty("text", "Referenced in default")
 folder.addNode("other-target", "jnt:text").setProperty("text", "Referenced in live")
@@ -64,6 +79,10 @@ JcrSessionFilter.endRequest()
 withoutListeners {
     def realDefault = factory.getCurrentSystemSession("default", null, null).getNode(FOLDER).getRealNode()
     realDefault.getNode("no-default-node").remove()
+    realDefault.getNode("path-taken-in-default").remove()
+    realDefault.getNode("ghost-type").remove()
+    realDefault.getSession().save()
+    realDefault.addNode("path-taken-in-default", "jnt:contentFolder")
     realDefault.getSession().save()
 
     def realLive = factory.getCurrentSystemSession("live", null, null).getNode(FOLDER).getRealNode()

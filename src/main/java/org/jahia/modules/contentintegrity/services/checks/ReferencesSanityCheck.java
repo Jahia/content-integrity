@@ -104,8 +104,8 @@ public class ReferencesSanityCheck extends AbstractContentIntegrityCheck impleme
                 definition = property.getDefinition();
                 property.getType();
             } catch (RepositoryException e) {
-                if (errors == null) errors = createEmptyErrorsList();
-                errors.addError(createFrameworkError(node, String.format("Skipping %s as its definition is inconsistent", JCRUtils.runJcrCallBack(property, Item::getPath, CALCULATION_ERROR)), e));
+                // No definition matches the property: PropertyDefinitionsSanityCheck reports it, as UNDECLARED_PROPERTY,
+                // or INVALID_VALUE_TYPE / INVALID_MULTI_VALUE_STATUS, whose fixes apply to it
                 continue;
             }
             if (!((Boolean) getConfigurations().getParameter(VALIDATE_VERSION_HISTORY)) && StringUtils.equals(definition.getDeclaringNodeType().getName(), MIX_VERSIONABLE)) {

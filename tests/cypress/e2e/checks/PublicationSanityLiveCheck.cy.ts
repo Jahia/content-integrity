@@ -7,6 +7,7 @@ import {
     expectNoFix,
     expectNoError,
     fixAndVerify,
+    fixError,
     resetCheckConfiguration,
     runFixture,
     scan,
@@ -99,6 +100,42 @@ describe('PublicationSanityLiveCheck', () => {
     describe('Fix', () => {
         it('fixes NO_DEFAULT_NODE by publishing the live node to the default workspace', () => {
             fixAndVerify(ROOT, CHECKS, 'LIVE', 'NO_DEFAULT_NODE', `${ROOT}/no-default-node`);
+        });
+
+        it('does not fix NO_DEFAULT_NODE when another node uses the path in default, and tells why', () => {
+            const path = `${ROOT}/path-taken-in-default`;
+            scan(ROOT, CHECKS, 'LIVE').then(results => {
+                const error = expectError(results, 'NO_DEFAULT_NODE', path);
+                fixError(results.resultsId, error.id).then(result => {
+                    expect(result.fixed, 'Fix of NO_DEFAULT_NODE').to.be.false;
+                    expect(result.message).to.contain('is used in default by another node');
+                });
+            });
+            scan(ROOT, CHECKS, 'LIVE').then(results => expectError(results, 'NO_DEFAULT_NODE', path));
+        });
+
+        it('does not fix NO_DEFAULT_NODE on the translation of a node whose type is not declared, which it would copy too', () => {
+            const path = `${ROOT}/ghost-type/j:translation_en`;
+            scan(ROOT, CHECKS, 'LIVE').then(results => {
+                const error = expectError(results, 'NO_DEFAULT_NODE', path);
+                fixError(results.resultsId, error.id).then(result => {
+                    expect(result.fixed, 'Fix of NO_DEFAULT_NODE').to.be.false;
+                    expect(result.message).to.contain('The parent node, which the fix creates in default too, has the type jnt:ciTestLiveGhost (GHOST_NODE_TYPE), which is not declared');
+                });
+            });
+            scan(ROOT, CHECKS, 'LIVE').then(results => expectError(results, 'NO_DEFAULT_NODE', `${ROOT}/ghost-type`));
+        });
+
+        it('does not fix NO_DEFAULT_NODE on a node whose type is not declared, and tells why', () => {
+            const path = `${ROOT}/ghost-type`;
+            scan(ROOT, CHECKS, 'LIVE').then(results => {
+                const error = expectError(results, 'NO_DEFAULT_NODE', path);
+                fixError(results.resultsId, error.id).then(result => {
+                    expect(result.fixed, 'Fix of NO_DEFAULT_NODE').to.be.false;
+                    expect(result.message).to.contain('The node has the type jnt:ciTestLiveGhost (GHOST_NODE_TYPE), which is not declared');
+                });
+            });
+            scan(ROOT, CHECKS, 'LIVE').then(results => expectError(results, 'NO_DEFAULT_NODE', path));
         });
 
         it('fixes UNEXPECTED_UGC', () => {
