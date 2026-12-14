@@ -1,0 +1,49 @@
+{
+  "name": "content-integrity",
+  "groupId": "org.jahia.community",
+  "title": "Content Integrity",
+  "description": "store/description.md",
+  "license": "MIT",
+  "author": "Jahia Solutions Group",
+  "authorUrl": "https://www.jahia.com",
+  "requiredVersion": "8.1.5.0",
+  "dependencies": [
+    "default",
+    "graphql-dxm-provider",
+    "serverSettings"
+  ],
+  "versions": [
+    {
+      "version": "4.1.2",
+      "artifact": "https://devtools.jahia.com/nexus/content/groups/public/org/jahia/community/content-integrity/4.1.2/content-integrity-4.1.2.jar",
+      "sha256": "29520be7464bb5c6a9fe275e1e4310a8c9767a543ceea134a5e7adea9931e4d6",
+      "date": "2026-12-11",
+      "tag": "content-integrity-4.1.2",
+      "notes": "store/4.1.2/notes.md"
+    },
+    {
+      "version": "4.1.1",
+      "artifact": "https://devtools.jahia.com/nexus/content/groups/public/org/jahia/community/content-integrity/4.1.1/content-integrity-4.1.1.jar",
+      "sha256": "b36c7a2816878f37327845b051f15cb3e52b60cf4fc57f1404060f91ec627afe",
+      "date": "2026-12-10",
+      "tag": "content-integrity-4.1.1",
+      "notes": "store/4.1.1/notes.md"
+    },
+    {
+      "version": "4.1.0",
+      "artifact": "https://devtools.jahia.com/nexus/content/groups/public/org/jahia/community/content-integrity/4.1.0/content-integrity-4.1.0.jar",
+      "sha256": "09f0ced098599f0337870709852371ae363678bc470972e362fc8eca77ff46d6",
+      "date": "2026-12-04",
+      "tag": "content-integrity-4.1.0",
+      "notes": "store/4.1.0/notes.md"
+    },
+    {
+      "version": "4.0.0",
+      "artifact": "https://devtools.jahia.com/nexus/content/groups/public/org/jahia/community/content-integrity/4.0.0/content-integrity-4.0.0.jar",
+      "sha256": "8fe4bfb9a959efc537857397d3fc77a5a64c257cae854a67ef81d4d35016077c",
+      "date": "2026-11-09",
+      "tag": "content-integrity-4.0.0",
+      "notes": "store/4.0.0/notes.md"
+    }
+  ]
+}
