@@ -12,6 +12,12 @@
     "graphql-dxm-provider",
     "serverSettings"
   ],
+  "tabs": [
+    {"title": "Installation", "file": "store/installation.md"},
+    {"title": "Details", "file": "store/details.md"},
+    {"title": "Commands", "file": "store/commands.md"},
+    {"title": "FAQ", "file": "store/faq.md"}
+  ],
   "versions": [
     {
       "version": "4.1.2",
