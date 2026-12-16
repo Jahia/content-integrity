@@ -17,6 +17,7 @@ Required Jahia version: 8.1.5.0
 
 * Fixed: writing the reports of a scan with many errors failed with `OutOfMemoryError: Java heap space`. The Excel report needed more than 5 GB of heap for 500,000 errors. The reports are now written row by row to a temporary file and uploaded from that file, so their size no longer adds to the heap. The columns of the Excel report get a fixed width, computed on their first 100 rows
 * Fixed: the value **(empty)** of a filter of the results filtered nothing, and **Fix all** then fixed the errors of every value. It now selects the errors without value in the column, such as the errors without language, and counts them, including the ones whose value is missing
+* Fixed: since 2.49, the pivot table of the Analysis sheet of the Excel report grouped the errors by language, impact on the XML import and node path, instead of error message, workspace and site: a column inserted in the report shifted its fields. The pivot table now names its columns
 * Several values can be selected in each filter of the results. An error is displayed when it matches one of the values of each filter, and **Fix all** fixes these errors
 
 #### <a name="v4-1-2"></a>4.1.2

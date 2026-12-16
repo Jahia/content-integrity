@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.Arrays;
 import java.util.List;
 
 public class ExcelReport extends Report {
@@ -34,6 +35,9 @@ public class ExcelReport extends Report {
     private static final int MAX_COLUMN_WIDTH = 80;
     // Excel counts the width of a column in 1/256 of a character
     private static final int CHARACTER_WIDTH_UNITS = 256;
+    // The pivot table names its columns: an index shifts when a column is inserted
+    private static final List<String> PIVOT_ROW_COLUMNS = Arrays.asList("Check ID", "Error message", "Workspace", "Site");
+    private static final String PIVOT_COUNT_COLUMN = "Error type";
 
     @Override
     public String getFileExtension() {
@@ -74,16 +78,10 @@ public class ExcelReport extends Report {
         final XSSFPivotTable pivotTable = template.createSheet(WorkbookUtil.createSafeSheetName(ANALYSIS_SHEET_NAME)).createPivotTable(
                 new AreaReference(new CellReference(0, 0), new CellReference(Math.min(errors.size(), 1), nbColumns - 1), SpreadsheetVersion.EXCEL2007),
                 new CellReference(1, 1), templateSheet);
-        // Check ID
-        pivotTable.addRowLabel(0);
-        // Error message
-        pivotTable.addRowLabel(10);
-        // Workspace
-        pivotTable.addRowLabel(3);
-        // Site
-        pivotTable.addRowLabel(6);
-        // Count data
-        pivotTable.addColumnLabel(DataConsolidateFunction.COUNT, 2, "Count");
+        for (String column : PIVOT_ROW_COLUMNS) {
+            pivotTable.addRowLabel(colNames.indexOf(column));
+        }
+        pivotTable.addColumnLabel(DataConsolidateFunction.COUNT, colNames.indexOf(PIVOT_COUNT_COLUMN), "Count");
         pivotTable.getPivotCacheDefinition().getCTPivotCacheDefinition().getCacheSource().getWorksheetSource().setRef(
                 new AreaReference(new CellReference(0, 0), new CellReference(errors.size(), nbColumns - 1), SpreadsheetVersion.EXCEL2007).formatAsString());
         template.setSheetOrder(templateSheet.getSheetName(), template.getNumberOfSheets() - 1);

@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static org.hamcrest.CoreMatchers.is;
 import static org.junit.Assert.assertThat;
@@ -86,12 +87,16 @@ public class ExcelReportTest {
         final List<XSSFPivotTable> pivotTables = workbook.getSheet("Analysis").getPivotTables();
         assertThat(pivotTables.size(), is(1));
         final XSSFPivotTable pivotTable = pivotTables.get(0);
-        assertThat(pivotTable.getRowLabelColumns(), is(Arrays.asList(0, 10, 3, 6)));
+        // The fields of the pivot table are read by the name of their column in the Data sheet
+        final Row header = workbook.getSheet("Data").getRow(0);
+        assertThat(pivotTable.getRowLabelColumns().stream().map(c -> header.getCell(c).getStringCellValue()).collect(Collectors.toList()),
+                is(Arrays.asList("Check ID", "Error message", "Workspace", "Site")));
         // The items of a label do not grow with the number of rows
         for (int column : pivotTable.getRowLabelColumns()) {
             assertThat(pivotTable.getCTPivotTableDefinition().getPivotFields().getPivotFieldArray(column).getItems().getCount(), is(2L));
         }
-        assertThat(pivotTable.getCTPivotTableDefinition().getDataFields().getDataFieldArray(0).getFld(), is(2L));
+        final int countColumn = (int) pivotTable.getCTPivotTableDefinition().getDataFields().getDataFieldArray(0).getFld();
+        assertThat(header.getCell(countColumn).getStringCellValue(), is("Error type"));
         // A pivot table read from a file is not linked to its cache definition, which is one of its relations
         final CTPivotCacheDefinition cacheDefinition = pivotTable.getRelations().stream()
                 .filter(XSSFPivotCacheDefinition.class::isInstance)
