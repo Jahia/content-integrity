@@ -26,15 +26,14 @@ export const FILTERABLE_COLUMNS = [...COLUMNS.filter(c => c.filterable).map(c =>
 
 export const DEFAULT_VISIBLE_COLUMNS = COLUMNS.filter(c => c.display).map(c => c.key);
 
-// The results open on the errors which impact the XML import: they are the ones to fix first.
-export const DEFAULT_FILTERS = {importError: 'true'};
+// The values selected in each filter. The results open on the errors which impact the XML import: they are the ones to fix first.
+export const DEFAULT_FILTERS = {importError: ['true']};
 
 export const PAGE_SIZES = [10, 20, 50, 100];
 
-// The API takes each active filter as "<column>;<value>".
+// The API takes each selected value as "<column>;<value>": an error matches any value of a column, and every filtered column.
 export const toFilterArgs = activeFilters => Object.entries(activeFilters)
-    .filter(([, value]) => value !== undefined && value !== null)
-    .map(([key, value]) => `${key};${value}`);
+    .flatMap(([key, values]) => (values || []).map(value => `${key};${value}`));
 
 export const formatCell = value => {
     if (value === null || value === undefined) {

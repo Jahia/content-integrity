@@ -33,7 +33,6 @@ import {ReportLinks} from '../common/ReportLinks';
 import {EmptyState} from '../common/EmptyState';
 import styles from '../ContentIntegrity.scss';
 
-const ALL = '__all__';
 const ALL_WORKSPACES = 'all-workspaces';
 const STATUS_COLORS = {running: 'accent', finished: 'success', interrupted: 'warning', failed: 'danger'};
 // The message which replaces the errors of the results of a scan which is not finished
@@ -57,6 +56,8 @@ const EMPTY = '__empty__';
 const toOptionValue = name => (name === null || name === undefined || name === '' ? EMPTY : String(name));
 const fromOptionValue = value => (value === EMPTY ? '' : value);
 
+// Several values can be selected in a filter: an error matches any of them. Each selected value is a tag of the dropdown,
+// which a click removes, and the dropdown tells all the values when none is selected.
 const FilterDropdown = ({column, values, active, onChange}) => {
     const {t} = useTranslation('content-integrity');
     // The values of the fix status are keys, the other ones are displayed as they are
@@ -72,23 +73,27 @@ const FilterDropdown = ({column, values, active, onChange}) => {
     const counted = column === FIX_STATUS_FILTER ?
         FIX_STATUS_VALUES.map(name => ({name, count: (values || []).find(v => v.name === name)?.count || 0})) :
         (values || []).filter(v => v.count > 0);
-    const options = counted.map(v => ({value: toOptionValue(v.name), label: `${labelOf(v.name)} (${v.count})`}));
-    // Keep the active value selectable even when the other filters leave it no match.
-    if (active !== undefined && !options.some(o => o.value === toOptionValue(active))) {
-        options.push({value: toOptionValue(active), label: `${labelOf(active)} (0)`});
-    }
+    const data = counted.map(v => ({value: toOptionValue(v.name), label: `${labelOf(v.name)} (${v.count})`}));
+    // Keep the selected values selectable even when the other filters leave them no match.
+    const selected = (active || []).map(toOptionValue);
+    selected.filter(value => !data.some(o => o.value === value))
+        .forEach(value => data.push({value, label: `${labelOf(fromOptionValue(value))} (0)`}));
 
-    const data = [{value: ALL, label: t('label.results.all')}, ...options];
-    const current = active === undefined ? ALL : toOptionValue(active);
+    const toggle = value => {
+        const next = selected.includes(value) ? selected.filter(v => v !== value) : [...selected, value];
+        onChange(column, next.length > 0 ? next.map(fromOptionValue) : undefined);
+    };
+
     return (
         <div className={styles.filter}>
             <Typography variant="caption" weight="semiBold" component="label">{t(`label.column.${column}`)}</Typography>
             <Dropdown data={data}
-                      value={current}
+                      values={selected}
+                      placeholder={t('label.results.all')}
                       variant="outlined"
                       size="small"
                       hasSearch={data.length > 10}
-                      onChange={(e, item) => onChange(column, item.value === ALL ? undefined : fromOptionValue(item.value))}/>
+                      onChange={(e, item) => toggle(item.value)}/>
         </div>
     );
 };
@@ -96,7 +101,7 @@ const FilterDropdown = ({column, values, active, onChange}) => {
 FilterDropdown.propTypes = {
     column: PropTypes.string.isRequired,
     values: PropTypes.array,
-    active: PropTypes.string,
+    active: PropTypes.arrayOf(PropTypes.string),
     onChange: PropTypes.func.isRequired
 };
 
@@ -159,10 +164,10 @@ export const ResultsPanel = ({requestedResultsId, refreshCount, isScanLocked, on
 
     const selectedSummary = summaries.find(s => s.id === resultsId);
     const filters = filterState.resultsId === resultsId ? filterState.filters : defaultFiltersOf(selectedSummary);
-    // The panel displays the errors of a node in one workspace: filtered on another workspace, the table no longer displays
-    // this node, so the panel is closed
+    // The panel displays the errors of a node in one workspace: filtered on other workspaces only, the table no longer
+    // displays this node, so the panel is closed
     useEffect(() => {
-        if (filters.workspace !== undefined && selection && selection.workspace !== filters.workspace) {
+        if (filters.workspace !== undefined && selection && !filters.workspace.includes(selection.workspace)) {
             setSelection(null);
         }
     }, [filters.workspace, selection]);
@@ -211,8 +216,8 @@ export const ResultsPanel = ({requestedResultsId, refreshCount, isScanLocked, on
         [details]
     );
 
-    const onFilterChange = (column, value) => {
-        setFilters(prev => ({...prev, [column]: value}));
+    const onFilterChange = (column, values) => {
+        setFilters(prev => ({...prev, [column]: values}));
         setPage(1);
     };
 
