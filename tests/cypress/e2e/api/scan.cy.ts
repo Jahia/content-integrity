@@ -1,12 +1,15 @@
 import {createTestSite, deleteTestSite, getErrors, graphql, readExecution, rootUser, runFixture, scan, startScan, waitForExecution} from '../../support/integrity';
 
 const SITE = 'ciApiScan';
-const LOCKS = `/sites/${SITE}/contents/locks`;
+const CONTENTS = `/sites/${SITE}/contents`;
+const LOCKS = `${CONTENTS}/locks`;
 
 describe('Scan API', () => {
     before(() => {
         createTestSite(SITE);
         runFixture('checks/LockSanityCheck.groovy', {SITEKEY: SITE});
+        // Errors in a language, beside the lock errors, which have none
+        runFixture('checks/JCRLanguagePropertyCheck.groovy', {SITEKEY: SITE});
     });
 
     after(() => deleteTestSite(SITE));
@@ -73,6 +76,24 @@ describe('Scan API', () => {
             const expected = results.errors.filter(e => e.errorType === types[0] || e.errorType === types[1]).length;
             countOf([`errorType;${types[0]}`, `errorType;${types[1]}`]).should('equal', expected);
             countOf([`errorType;${types[0]}`, `errorType;${types[1]}`, 'workspace;live']).should('equal', 0);
+        });
+    });
+
+    it('matches the errors without value of a column with its empty value', () => {
+        scan(CONTENTS, ['LockSanityCheck', 'JCRLanguagePropertyCheck']).then(results => {
+            const withoutLocale = results.errors.filter(e => !e.locale).length;
+            expect(withoutLocale).to.be.at.least(1);
+            expect(withoutLocale).to.be.below(results.errors.length);
+            const countOf = (filters: string[]): Cypress.Chainable<number> =>
+                graphql('query($id: String, $filters: [String]) { integrity: contentIntegrity { results: scanResultsDetails(id: $id, filters: $filters) { errorCount } } }',
+                    {id: results.resultsId, filters}).its('integrity.results.errorCount');
+            countOf(['locale;']).should('equal', withoutLocale);
+            countOf(['locale;', 'locale;en']).should('equal', results.errors.filter(e => !e.locale || e.locale === 'en').length);
+            // The empty value is offered with its number of errors
+            graphql('query($id: String) { integrity: contentIntegrity { results: scanResultsDetails(id: $id) { possibleValues(names: ["locale"]) { values { name count } } } } }',
+                {id: results.resultsId})
+                .its('integrity.results.possibleValues.0.values')
+                .then((values: { name: string; count: number }[]) => expect(values.find(v => v.name === '')?.count).to.equal(withoutLocale));
         });
     });
 

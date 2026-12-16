@@ -123,13 +123,13 @@ public class GqlScanResults {
 
     /**
      * Groups the filters, each written {@code column;value}, by column. An error matches the filters when the value of each
-     * filtered column is one of the values given for that column.
+     * filtered column is one of the values given for that column. {@code column;} keeps the empty value.
      */
     static Map<String, Set<String>> parseFilters(Collection<String> filters, Collection<String> ignoredColumns) {
         return CollectionUtils.emptyIfNull(filters).stream()
                 .filter(Objects::nonNull)
-                .map(f -> StringUtils.split(f, ";", 2))
-                .filter(f -> f.length == 2)
+                .map(f -> StringUtils.splitPreserveAllTokens(f, ";", 2))
+                .filter(f -> f.length == 2 && StringUtils.isNotEmpty(f[0]))
                 .filter(f -> ignoredColumns == null || !ignoredColumns.contains(f[0]))
                 .collect(Collectors.groupingBy(f -> f[0], LinkedHashMap::new,
                         Collectors.mapping(f -> f[1], Collectors.toCollection(LinkedHashSet::new))));
@@ -341,14 +341,12 @@ public class GqlScanResults {
                             final List<ContentIntegrityError> errorsWithOtherFilters = getFilteredErrors(Collections.singleton(name));
                             final Map<String, Long> result = errorsWithOtherFilters.stream()
                                     .map(error -> getColumnValue(error, name))
-                                    .filter(Objects::nonNull)
                                     .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
 
                             if (withErrorsOnlyValue) return result;
 
                             allErrors.stream()
                                     .map(error -> getColumnValue(error, name))
-                                    .filter(Objects::nonNull)
                                     .distinct()
                                     .filter(val -> !result.containsKey(val))
                                     .forEach(val -> result.put(val, 0L));
@@ -361,7 +359,14 @@ public class GqlScanResults {
                 .collect(Collectors.toList());
     }
 
-    private String getColumnValue(ContentIntegrityError error, String column) {
+    /**
+     * The value of a column of an error, offered and filtered as it is. A missing value is the empty value, as the UI tells it.
+     */
+    static String getColumnValue(ContentIntegrityError error, String column) {
+        return StringUtils.defaultString(readColumnValue(error, column));
+    }
+
+    private static String readColumnValue(ContentIntegrityError error, String column) {
         switch (column) {
             case "checkName":
                 return error.getIntegrityCheckName();
@@ -390,7 +395,7 @@ public class GqlScanResults {
      * As Fix all tells: an error is fixed, not fixed when its fix has run without fixing it, or skipped when no fix has run
      * on it, for example because its check provides none.
      */
-    private String getFixStatus(ContentIntegrityError error) {
+    private static String getFixStatus(ContentIntegrityError error) {
         if (error.isFixed()) return FIXED;
         return error.isFixFailed() ? NOT_FIXED : SKIPPED;
     }
