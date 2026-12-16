@@ -57,14 +57,16 @@ describe('Karaf shell commands', () => {
         });
     });
 
-    it('prints the conditions of execution of the checks: jcr:integrity-printChecks -l full', () => {
+    it('prints the conditions of execution of the checks: jcr:integrity-printChecks -o full', () => {
         // PagesSanityCheck applies only to the nodes of type jmix:hasTemplateNode, which only the full output prints
         const pagesLine = (output: string) => output.split('\n').find(line => line.includes('PagesSanityCheck'));
         karaf('jcr:integrity-printChecks').then(output => expect(pagesLine(output)).not.to.contain('node type = jmix:hasTemplateNode'));
+        karaf('jcr:integrity-printChecks -o full').then(output => expect(pagesLine(output)).to.contain('node type = jmix:hasTemplateNode'));
         karaf('jcr:integrity-printChecks -l full').then(output => expect(pagesLine(output)).to.contain('node type = jmix:hasTemplateNode'));
     });
 
     it('prints, sets and resets a parameter of a check: jcr:integrity-configureCheck', () => {
+        karaf('jcr:integrity-configureCheck -pc').should('contain', 'No check specified: use -id');
         karaf('jcr:integrity-configureCheck -id FlatStorageCheck -pc').should('match', /FlatStorageCheck:\n\s+threshold = 500 \(/);
         karaf('jcr:integrity-configureCheck -id FlatStorageCheck -p threshold -v 3').should('contain', 'FlatStorageCheck: threshold = 3');
         graphql('{ integrity: contentIntegrity { check: integrityCheckById(id: "FlatStorageCheck") { configuration(name: "threshold") { value } } } }')
@@ -105,6 +107,15 @@ describe('Karaf shell commands', () => {
             expect(output).to.contain(`Skipping node ${ROOT}/with-value`);
             expect(output).not.to.contain(withValue);
             expect(output).to.contain(withoutValue);
+        });
+    });
+
+    it('runs the active checks for a blank check ID: jcr:integrity-check -c ""', () => {
+        karaf(`jcr:cd ${ROOT} ; jcr:integrity-check -c ""`).then(output => {
+            expect(output).to.contain('No check ID given with -c: running the active checks');
+            expect(output).to.contain('Content integrity tested in');
+            expect(output).not.to.contain('Skipping invalid ID');
+            expect(output).not.to.contain('Exception');
         });
     });
 
@@ -159,6 +170,8 @@ describe('Karaf shell commands', () => {
     it('uploads the reports of the latest scan in the JCR: jcr:integrity-printTestResults -d -u', () => {
         karaf(`jcr:cd ${ROOT} ; jcr:integrity-check -c LivePropertiesCheck`);
         karaf('jcr:integrity-printTestResults -d -u').should('not.contain', 'Failed to write');
+        // --dumpToCSV is kept for the scripts written before the XLSX report
+        karaf('jcr:integrity-printTestResults --dumpToCSV --upload').should('not.contain', 'Failed to write');
         graphql('{ jcr { nodesByQuery(query: "SELECT * FROM [integrity:scanReport] ORDER BY [integrity:executionDate] DESC", queryLanguage: SQL2, limit: 1) { nodes { children { nodes { name } } } } } }')
             .then(data => {
                 const files: string[] = data.jcr.nodesByQuery.nodes[0].children.nodes.map((c: { name: string }) => c.name);
@@ -167,7 +180,7 @@ describe('Karaf shell commands', () => {
     });
 
     // Runs last: it fixes the error left on the content by the fix of the latest scan
-    it('loads the results of a given scan: jcr:integrity-printTestResults <id>, -l, printError -t and fix -t', () => {
+    it('loads the results of a given scan: jcr:integrity-printTestResults <id>, -l, printError -t and fix -t --confirm *', () => {
         scan(ROOT, ['LivePropertiesCheck']).then(({resultsId, errors}) => {
             expect(errors, 'The error left by the fix of the latest scan').to.have.length(1);
             // A newer scan, of other content: the commands load the given scan, not the latest one
@@ -178,8 +191,19 @@ describe('Karaf shell commands', () => {
             });
             karaf(`jcr:integrity-printTestResults -l 0 ${resultsId}`).should('contain', 'Printed the first 0 errors. Total number of errors: 1');
             karaf(`jcr:integrity-printError -t ${resultsId} 0`).should('match', new RegExp(`Path\\s+.*${errors[0].nodePath}`));
-            karaf(`jcr:integrity-fix -t ${resultsId} 0`).should('contain', 'Fixed the error id=0');
+            karaf(`jcr:integrity-fix -t ${resultsId} *`).then(output => {
+                expect(output).to.contain(`Errors not fixed yet in the scan ${resultsId}: 1`);
+                expect(output).to.match(/LivePropertiesCheck: 1/);
+                expect(output).to.contain(`jcr:integrity-fix -t ${resultsId} --confirm *`);
+            });
+            karaf(`jcr:integrity-fix -t ${resultsId} 0 *`).then(output => {
+                expect(output).to.contain('* selects all the errors: the other IDs are ignored');
+                expect(output).not.to.contain('Fixed the error id=0');
+            });
+            getErrors(resultsId as string).then(stored => expect(stored[0].fixed).to.be.false);
+            karaf(`jcr:integrity-fix -t ${resultsId} --confirm *`).should('contain', 'Fixed the error id=0');
             getErrors(resultsId as string).then(stored => expect(stored[0].fixed).to.be.true);
+            karaf(`jcr:integrity-fix -t ${resultsId} *`).should('contain', `No error to fix in the scan ${resultsId}`);
         });
     });
 });

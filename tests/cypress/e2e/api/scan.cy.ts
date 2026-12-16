@@ -181,6 +181,18 @@ describe('Scan API', () => {
         });
     });
 
+    it('writes the XLSX report of a scan whose errors block an XML import', () => {
+        // The pivot table of the XLSX report opens on these errors: its filter is written in the cache of the pivot table
+        startScan({startNode: `${CONTENTS}/jcr-language`, checks: ['JCRLanguagePropertyCheck']}).then(id => waitForExecution(id)).then(execution => {
+            expect(execution.status).to.equal('finished');
+            expect(execution.reports.map(r => r.extension)).to.have.members(['csv', 'xlsx']);
+            graphql('{ integrity: contentIntegrity { summaries: scanResultsSummaries { id importErrorCount } } }').then(data => {
+                const summary = data.integrity.summaries.find((s: { id: string }) => s.id === execution.resultsID);
+                expect(summary.importErrorCount).to.be.greaterThan(0);
+            });
+        });
+    });
+
     it('answers for an unknown execution or unknown results', () => {
         readExecution('unknown-execution').then(execution => expect(execution.status).to.equal('Unknown execution ID'));
         graphql('{ integrity: contentIntegrity { results: scanResultsDetails(id: "unknown-results") { errorCount } } }')

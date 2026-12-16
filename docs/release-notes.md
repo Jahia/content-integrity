@@ -17,7 +17,13 @@ Required Jahia version: 8.1.5.0
 
 * Fixed: writing the reports of a scan with many errors failed with `OutOfMemoryError: Java heap space`. The Excel report needed more than 5 GB of heap for 500,000 errors. The reports are now written row by row to a temporary file and uploaded from that file, so their size no longer adds to the heap. The columns of the Excel report get a fixed width, computed on their first 100 rows
 * Fixed: the value **(empty)** of a filter of the results filtered nothing, and **Fix all** then fixed the errors of every value. It now selects the errors without value in the column, such as the errors without language, and counts them, including the ones whose value is missing
+* Fixed: since 3.29 (2.49 on Jahia 7), the pivot table of the Analysis sheet of the Excel report grouped the errors by language, impact on the XML import and node path: a column inserted in the report shifted its fields. The pivot table now names its columns
+* Changed: the pivot table of the Excel report groups the errors by check ID, error type, workspace, error message and extra information. A filter on the impact on the XML import opens on the errors which block an import, when the report has some
+* Changed: the Data sheet of the Excel report is sorted by check ID, error type, workspace and node path, and filters its rows from its header. Its rows no longer follow the IDs of the errors that the Karaf commands take
 * Several values can be selected in each filter of the results. An error is displayed when it matches one of the values of each filter, and **Fix all** fixes these errors
+* Changed: `jcr:integrity-fix *` fixes nothing without `--confirm`: it prints the number of errors to fix, by check, and the command which fixes them. A script which runs `jcr:integrity-fix *` must add `--confirm` before `*`
+* Changed: `jcr:integrity-printChecks` takes its output level with `-o`, since `-l` means `--limit` in the other commands. `-l` still works, but is deprecated
+* Fixed: `jcr:integrity-check -c ""` failed with a `StringIndexOutOfBoundsException`: a blank check ID is now ignored. `jcr:integrity-configureCheck` without `-id` reported that no check has the ID `null`
 
 #### <a name="v4-1-2"></a>4.1.2
 

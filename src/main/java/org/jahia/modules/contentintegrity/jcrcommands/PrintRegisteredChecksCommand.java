@@ -6,7 +6,6 @@ import org.apache.karaf.shell.api.action.Completion;
 import org.apache.karaf.shell.api.action.Option;
 import org.apache.karaf.shell.api.action.lifecycle.Reference;
 import org.apache.karaf.shell.api.action.lifecycle.Service;
-import org.apache.karaf.shell.api.console.Session;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityService;
 import org.jahia.modules.contentintegrity.jcrcommands.completers.OutputLevelCompleter;
 
@@ -17,10 +16,8 @@ public class PrintRegisteredChecksCommand extends JCRCommandSupport implements A
     @Reference
     private ContentIntegrityService integrityService;
 
-    @Reference
-    Session session;
-
-    @Option(name = "-l", aliases = "--outputLevel", description = "Output level")
+    // -l is kept for the scripts which use it, but means --limit in the other commands
+    @Option(name = "-o", aliases = {"--outputLevel", "-l"}, description = "Output level. -l is deprecated: use -o")
     @Completion(OutputLevelCompleter.class)
     private String listChecks;
 

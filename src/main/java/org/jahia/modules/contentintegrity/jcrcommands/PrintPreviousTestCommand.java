@@ -23,7 +23,7 @@ public class PrintPreviousTestCommand extends JCRCommandSupport implements Actio
     public static final String LAST_PRINTED_TEST = "lastPrintedTest";
 
     @Reference
-    Session session;
+    private Session session;
 
     @Argument(description = "ID of the test whose results to print. Latest test used if not defined.")
     @Completion(TestDateCompleter.class)
@@ -35,11 +35,12 @@ public class PrintPreviousTestCommand extends JCRCommandSupport implements Actio
     @Option(name = "-ef", aliases = "--excludeFixedErrors", description = "Specifies if the already fixed errors have to be excluded.")
     private boolean excludeFixedErrors;
 
-    @Option(name = "-d", aliases = {"--dump", "--dumpToCSV"}, description = "Dumps the errors into a CSV file. By default, " +
-            "the file is written on the filesystem in temp/content-integrity/ . The limit option is ignored when dumping.")
-    private boolean dumpToCSV;
+    // --dumpToCSV is kept for the scripts which use it: the reports are written in CSV and in XLSX
+    @Option(name = "-d", aliases = {"--dump", "--dumpToCSV"}, description = "Dumps the errors into report files. By default, " +
+            "the files are written on the filesystem in temp/content-integrity/ . The limit option is ignored when dumping.")
+    private boolean dump;
 
-    @Option(name = "-u", aliases = {"--upload"}, description = "Uploads the dump in the JCR instead of writing in on the filesystem. " +
+    @Option(name = "-u", aliases = {"--upload"}, description = "Uploads the dump in the JCR instead of writing it on the filesystem. " +
             "This option has no effect if not combined with -d")
     private boolean uploadDump;
 
@@ -49,7 +50,7 @@ public class PrintPreviousTestCommand extends JCRCommandSupport implements Actio
         if (results == null) return null;
 
         session.put(LAST_PRINTED_TEST, testID);
-        if (dumpToCSV) {
+        if (dump) {
             if (uploadDump) {
                 if (!Utils.writeDumpInTheJCR(results, excludeFixedErrors, CONSOLE)) {
                     System.out.println("Failed to write the report in the JCR");
