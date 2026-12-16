@@ -48,8 +48,9 @@ public class ExcelReport extends Report {
     private static final int CHARACTER_WIDTH_UNITS = 256;
     // The pivot table names its columns: an index shifts when a column is inserted
     private static final List<String> PIVOT_ROW_COLUMNS = Arrays.asList("Check ID", "Error type", "Workspace", "Error message", "Extra information");
-    // POI replaces the field of the column it counts, so the count takes a column that is no row and no filter. Each error has a path
-    private static final String PIVOT_COUNT_COLUMN = "Node path";
+    // POI replaces the field of the column it counts, so the count takes a column that is no row and no filter.
+    // A pivot table counts the cells which are not blank: "Fixed" is true or false in every row
+    private static final String PIVOT_COUNT_COLUMN = "Fixed";
     private static final String PIVOT_FILTER_COLUMN = "Impact on XML import";
     private static final QName SHARED_TEXT = new QName(XSSFRelation.NS_SPREADSHEETML, "s");
     // The rows of the Data sheet are sorted by check ID, error type, workspace and node path, as these columns are written

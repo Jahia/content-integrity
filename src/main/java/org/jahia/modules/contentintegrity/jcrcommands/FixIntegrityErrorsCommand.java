@@ -32,10 +32,10 @@ public class FixIntegrityErrorsCommand extends JCRCommandSupport implements Acti
     @Completion(TestDateCompleter.class)
     private String testID;
 
-    @Option(name = "--confirm", description = "Confirms the fix of all the errors which are not fixed yet, with *. Without it, * prints the errors to fix and fixes none")
+    @Option(name = "--confirm", description = "Confirms the fix of all the errors which are not fixed yet, with *. Without it, * prints the number of errors to fix, by check, and fixes none")
     private boolean confirm;
 
-    @Argument(description = "ID of the error to fix. * for all", required = true, multiValued = true)
+    @Argument(description = "ID of the error to fix. * for all, with --confirm", required = true, multiValued = true)
     @Completion(ErrorIdCompleter.class)
     private List<String> errorIDs;
 

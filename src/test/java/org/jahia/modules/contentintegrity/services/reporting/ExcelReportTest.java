@@ -154,7 +154,7 @@ public class ExcelReportTest {
             assertThat(pivotTable.getCTPivotTableDefinition().getPivotFields().getPivotFieldArray(column).getItems().getCount(), is(2L));
         }
         final int countColumn = (int) pivotTable.getCTPivotTableDefinition().getDataFields().getDataFieldArray(0).getFld();
-        assertThat(header.getCell(countColumn).getStringCellValue(), is("Node path"));
+        assertThat(header.getCell(countColumn).getStringCellValue(), is("Fixed"));
         final int filterColumn = (int) pivotTable.getCTPivotTableDefinition().getPageFields().getPageFieldArray(0).getFld();
         assertThat(pivotTable.getCTPivotTableDefinition().getPageFields().getCount(), is(1L));
         assertThat(header.getCell(filterColumn).getStringCellValue(), is("Impact on XML import"));
@@ -183,6 +183,20 @@ public class ExcelReportTest {
         final XSSFPivotTable pivotTable = getPivotTable(write(Collections.singletonList(
                 error(0, CHECKS.get(0), new ContentIntegrityErrorTypeImpl(ERROR_TYPES.get(1), false)))));
         assertThat(pivotTable.getCTPivotTableDefinition().getPageFields().getPageFieldArray(0).isSetItem(), is(false));
+    }
+
+    @Test
+    public void countsAColumnWhichHasAValueInEveryRow() throws IOException {
+        // A pivot table counts the cells which are not blank: an error without path must be counted too
+        final ContentIntegrityError withoutPath = ContentIntegrityErrorImpl.restoreError("error-0", null, "uuid-0", "jnt:page", null,
+                "default", "en", new ContentIntegrityErrorTypeImpl(ERROR_TYPES.get(0), true), "Broken reference", CHECKS.get(0),
+                CHECKS.get(0), Collections.emptyMap(), Collections.emptySet(), false);
+        final XSSFWorkbook written = write(Arrays.asList(withoutPath, error(1, CHECKS.get(1), new ContentIntegrityErrorTypeImpl(ERROR_TYPES.get(1), false))));
+        final int countColumn = (int) getPivotTable(written).getCTPivotTableDefinition().getDataFields().getDataFieldArray(0).getFld();
+        final XSSFSheet data = written.getSheet("Data");
+        for (int i = 1; i <= data.getLastRowNum(); i++) {
+            assertTrue("Row " + i, StringUtils.isNotEmpty(data.getRow(i).getCell(countColumn).getStringCellValue()));
+        }
     }
 
     // The class of a text value of the cache is not in poi-ooxml-lite: the values are read from the XML
