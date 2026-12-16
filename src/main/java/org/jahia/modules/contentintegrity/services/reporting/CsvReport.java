@@ -1,12 +1,14 @@
 package org.jahia.modules.contentintegrity.services.reporting;
 
-import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang.StringUtils;
 import org.jahia.api.settings.SettingsBean;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
 
+import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -25,7 +27,18 @@ public class CsvReport extends Report {
 
     @Override
     public void write(OutputStream out, List<ContentIntegrityError> errors) throws IOException {
-        IOUtils.writeLines(toCSVFileContent(errors), null, out, StandardCharsets.UTF_8);
+        // Flushed, not closed: the stream belongs to the caller
+        final Writer writer = new BufferedWriter(new OutputStreamWriter(out, StandardCharsets.UTF_8));
+        writeLine(writer, getHeader());
+        for (ContentIntegrityError error : errors) {
+            writeLine(writer, toCSVLine(error));
+        }
+        writer.flush();
+    }
+
+    private static void writeLine(Writer writer, String line) throws IOException {
+        writer.write(line);
+        writer.write(System.lineSeparator());
     }
 
     @Override
@@ -43,21 +56,9 @@ public class CsvReport extends Report {
         return MAX_NUMBER_OF_LINES;
     }
 
-    private List<String> toCSVFileContent(List<ContentIntegrityError> errors) {
-        final List<String> lines = getReportContent(errors);
-        String header = BundleUtils.getOsgiService(SettingsBean.class, null).getString(REPORT_COLUMN_NAMES_CONF, null);
-        if (StringUtils.isBlank(header)) {
-            header = toCSVLine(getColumns());
-        }
-        lines.add(0, header);
-
-        return lines;
-    }
-
-    private List<String> getReportContent(List<ContentIntegrityError> errors) {
-        return errors.stream()
-                .map(CsvReport::toCSVLine)
-                .collect(Collectors.toList());
+    private String getHeader() {
+        final String header = BundleUtils.getOsgiService(SettingsBean.class, null).getString(REPORT_COLUMN_NAMES_CONF, null);
+        return StringUtils.isBlank(header) ? toCSVLine(getColumns()) : header;
     }
 
     private static String toCSVLine(ContentIntegrityError error) {

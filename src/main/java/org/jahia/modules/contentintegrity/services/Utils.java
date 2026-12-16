@@ -29,10 +29,14 @@ import org.slf4j.LoggerFactory;
 
 import javax.jcr.Node;
 import javax.jcr.RepositoryException;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -278,11 +282,11 @@ public final class Utils {
 
                 return writeReports(results, excludeFixedErrors, (name, extension, contentType, data) -> {
                     final JCRNodeWrapper reportNode;
-                    try {
-                        reportNode = outputDir.uploadFile(name, new ByteArrayInputStream(data), contentType);
+                    try (InputStream in = new BufferedInputStream(Files.newInputStream(data.toPath()))) {
+                        reportNode = outputDir.uploadFile(name, in, contentType);
                         reportNode.addMixin(Constants.JAHIAMIX_NOLIVE);
                         session.save();
-                    } catch (RepositoryException e) {
+                    } catch (RepositoryException | IOException e) {
                         logger.error("Impossible to upload the report", e);
                         return false;
                     }
@@ -334,19 +338,26 @@ public final class Utils {
     private static boolean writeReports(List<ContentIntegrityError> errors, String fileNameSignature, ReportWriter reportWriter) {
         final AtomicInteger reportsCount = new AtomicInteger();
         reportGenerators.forEach(reportGenerator -> {
-            final ByteArrayOutputStream out = new ByteArrayOutputStream();
+            // The report goes through a temporary file, so that its content is never held in memory as a whole
+            File reportFile = null;
             try {
-                reportGenerator.write(out, errors);
-            } catch (Throwable t) {
-                logger.error("Impossible to generate the report content", t);
-                return;
-            }
-            final byte[] bytes = out.toByteArray();
-            if (reportWriter.saveFile(reportGenerator.getFileName(fileNameSignature),
-                    reportGenerator.getFileExtension(),
-                    reportGenerator.getFileContentType(),
-                    bytes)) {
-                reportsCount.incrementAndGet();
+                try {
+                    reportFile = File.createTempFile("content-integrity-report-", "." + reportGenerator.getFileExtension());
+                    try (OutputStream out = new BufferedOutputStream(Files.newOutputStream(reportFile.toPath()))) {
+                        reportGenerator.write(out, errors);
+                    }
+                } catch (Throwable t) {
+                    logger.error("Impossible to generate the report content", t);
+                    return;
+                }
+                if (reportWriter.saveFile(reportGenerator.getFileName(fileNameSignature),
+                        reportGenerator.getFileExtension(),
+                        reportGenerator.getFileContentType(),
+                        reportFile)) {
+                    reportsCount.incrementAndGet();
+                }
+            } finally {
+                FileUtils.deleteQuietly(reportFile);
             }
         });
 
@@ -397,16 +408,8 @@ public final class Utils {
             return writeReports(results, excludeFixedErrors, (name, extension, contentType, data) -> {
                 final File file = new File(outputDir, name);
                 final boolean exists = file.exists();
-                if (!exists) {
-                    try {
-                        file.createNewFile();
-                    } catch (IOException e) {
-                        logger.error("Impossible to create the file", e);
-                        return false;
-                    }
-                }
                 try {
-                    FileUtils.writeByteArrayToFile(file, data);
+                    Files.copy(data.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 } catch (IOException e) {
                     logger.error("Impossible to write the file content", e);
                     return false;

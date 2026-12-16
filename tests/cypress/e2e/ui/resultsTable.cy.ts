@@ -18,6 +18,7 @@ import {
     openDropdown,
     openErrorDetails,
     selectInDropdown,
+    toggleFilter,
     visitLatestResults
 } from '../../support/adminPage';
 
@@ -100,7 +101,7 @@ describe('Results table', () => {
     });
 
     it('filters the errors on the value of a column, and counts the errors of each value', () => {
-        selectInDropdown('Check name', 'PagesSanityCheck (1)');
+        toggleFilter('Check name', 'PagesSanityCheck (1)');
         cy.contains(/^Errors: 1 \(total: \d+\)$/).should('be.visible');
         getRow(MISSING_TEMPLATE).should('exist');
         getResultsTable().find(`tr[data-node-path="${MISSING_LANGUAGE}"]`).should('not.exist');
@@ -115,11 +116,36 @@ describe('Results table', () => {
         getDropdown('Impact on XML import').should('contain.text', 'All');
     });
 
+    it('filters the errors on several values of a column, and removes a value from its tag', () => {
+        clearFilters();
+        toggleFilter('Check name', 'PagesSanityCheck (1)');
+        // The values of a filter are counted without its own filter: the other checks are still offered, and a second value
+        // adds its errors
+        toggleFilter('Check name', /^LockSanityCheck \(\d+\)$/);
+        getRow(MISSING_TEMPLATE).should('exist');
+        getRow(INCONSISTENT_LOCK).should('exist');
+        getResultsTable().find(`tr[data-node-path="${MISSING_LANGUAGE}"]`).should('not.exist');
+        getDropdown('Check name').should('contain.text', 'PagesSanityCheck (1)').and('not.contain.text', 'All');
+        // Each filtered column must still match
+        toggleFilter('Error type', 'MISSING_TEMPLATE (1)');
+        cy.contains(/^Errors: 1 \(total: \d+\)$/).should('be.visible');
+        toggleFilter('Error type', 'MISSING_TEMPLATE (1)');
+
+        // A click on a tag removes its value
+        getDropdown('Check name').contains('button', 'PagesSanityCheck (1)').click();
+        getResultsTable().find(`tr[data-node-path="${MISSING_TEMPLATE}"]`).should('not.exist');
+        getRow(INCONSISTENT_LOCK).should('exist');
+        // Unselected in the menu, the last value leaves all the values
+        toggleFilter('Check name', /^LockSanityCheck \(\d+\)$/);
+        getDropdown('Check name').should('contain.text', 'All');
+        getRow(MISSING_LANGUAGE).should('exist');
+    });
+
     it('clears the results once refreshed, without reloading the page, and lists the results of a new scan', () => {
         getResultsTable().should('be.visible');
         // A filter and an open panel, which the refresh clears
         clearFilters();
-        selectInDropdown('Check name', /^PagesSanityCheck \(1\)$/);
+        toggleFilter('Check name', /^PagesSanityCheck \(1\)$/);
         openErrorDetails(MISSING_TEMPLATE);
         // A reload of the page would lose this mark
         cy.window().then(win => {
@@ -248,10 +274,10 @@ describe('Results table', () => {
         openDropdown('Fix status');
         cy.get('li.moonstone-menuItem').then(items => {
             const labels = items.toArray().map(item => item.textContent.trim());
-            expect(labels[0]).to.equal('All');
-            expect(labels[1]).to.equal('Fixed (0)');
-            expect(labels[2]).to.match(/^Skipped \(\d+\)$/);
-            expect(labels[3]).to.equal('Not fixed (0)');
+            expect(labels).to.have.length(3);
+            expect(labels[0]).to.equal('Fixed (0)');
+            expect(labels[1]).to.match(/^Skipped \(\d+\)$/);
+            expect(labels[2]).to.equal('Not fixed (0)');
         });
         closeMenu();
         openErrorDetails(INCONSISTENT_LOCK);
@@ -259,10 +285,13 @@ describe('Results table', () => {
         confirmFix(1);
         getDetailsPanel().contains('Fixed').should('be.visible');
         closeDetailsPanel();
-        selectInDropdown('Fix status', 'Fixed (1)');
+        toggleFilter('Fix status', 'Fixed (1)');
         getRow(INCONSISTENT_LOCK).should('exist');
         getResultsTable().find(`tr[data-node-path="${MISSING_LANGUAGE}"]`).should('not.exist');
-        selectInDropdown('Fix status', /^Skipped \(\d+\)$/);
+        toggleFilter('Fix status', /^Skipped \(\d+\)$/);
+        getRow(INCONSISTENT_LOCK).should('exist');
+        getRow(MISSING_LANGUAGE).should('exist');
+        toggleFilter('Fix status', 'Fixed (1)');
         getResultsTable().find(`tr[data-node-path="${INCONSISTENT_LOCK}"]`).should('not.exist');
         getRow(MISSING_LANGUAGE).should('exist');
         runFixture('checks/LockSanityCheck.groovy', {SITEKEY: SITE});

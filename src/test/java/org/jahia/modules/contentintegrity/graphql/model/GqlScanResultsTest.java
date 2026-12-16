@@ -1,5 +1,8 @@
 package org.jahia.modules.contentintegrity.graphql.model;
 
+import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
+import org.jahia.modules.contentintegrity.services.ContentIntegrityErrorImpl;
+import org.jahia.modules.contentintegrity.services.ContentIntegrityErrorTypeImpl;
 import org.junit.Test;
 
 import java.util.Arrays;
@@ -43,8 +46,24 @@ public class GqlScanResultsTest {
     }
 
     @Test
+    public void keepsTheEmptyValue() {
+        assertThat(GqlScanResults.parseFilters(Arrays.asList("locale;", "locale;en"), null),
+                is(Collections.singletonMap("locale", values("", "en"))));
+    }
+
+    @Test
+    public void readsAMissingValueAsTheEmptyValue() {
+        final ContentIntegrityError error = ContentIntegrityErrorImpl.restoreError("error-1", "/sites/mySite/home", "uuid", "jnt:page", null,
+                "default", null, new ContentIntegrityErrorTypeImpl("BROKEN_REF"), "Broken reference", "ReferencesSanityCheck",
+                "ReferencesSanityCheck", Collections.emptyMap(), Collections.emptySet(), false);
+
+        assertThat(GqlScanResults.getColumnValue(error, "locale"), is(""));
+        assertThat(GqlScanResults.getColumnValue(error, "workspace"), is("default"));
+    }
+
+    @Test
     public void ignoresAFilterWithoutValue() {
-        assertThat(GqlScanResults.parseFilters(Arrays.asList("errorType", null), null), is(Collections.emptyMap()));
+        assertThat(GqlScanResults.parseFilters(Arrays.asList("errorType", ";value", null), null), is(Collections.emptyMap()));
         assertThat(GqlScanResults.parseFilters(null, null), is(Collections.emptyMap()));
     }
 

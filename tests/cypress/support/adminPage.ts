@@ -198,6 +198,15 @@ export const selectInDropdown = (label: string, item: string | RegExp): void => 
 };
 
 /**
+ * Selects a value of a filter of the results table, or removes it when it is selected. Several values can be selected in a
+ * filter, so its menu stays open after a click: it is closed here.
+ */
+export const toggleFilter = (label: string, item: string | RegExp): void => {
+    selectInDropdown(label, item);
+    closeMenu();
+};
+
+/**
  * The labels of the header of the results table, without the column of the fix status, which is always the last one.
  */
 export const getColumnLabels = (): Cypress.Chainable<string[]> =>
