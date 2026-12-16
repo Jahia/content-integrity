@@ -155,7 +155,8 @@ public class ExcelReport extends Report {
             for (int i = 0; i < nbColumns; i++) {
                 columnWidths[i] = colNames.get(i).length();
             }
-            // A copy of the list, which holds only references: the list of the caller keeps its order
+            // A copy of the list, so that the list of the caller keeps its order. It holds only references, a few MB for
+            // 500,000 errors: the errors themselves are not copied
             final List<ContentIntegrityError> sortedErrors = new ArrayList<>(errors);
             sortedErrors.sort(DATA_ORDER);
             int rowNum = 1;
