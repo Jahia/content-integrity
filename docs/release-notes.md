@@ -11,7 +11,13 @@
 
 ### Jahia 8
 
-#### <a name="latest"></a><a name="v4-1-2"></a>4.1.2
+#### <a name="latest"></a><a name="v4-1-3"></a>4.1.3
+
+Required Jahia version: 8.1.5.0
+
+* Fixed: writing the reports of a scan with many errors failed with `OutOfMemoryError: Java heap space`. The Excel report needed more than 5 GB of heap for 500,000 errors. The reports are now written row by row to a temporary file and uploaded from that file, so their size no longer adds to the heap. The columns of the Excel report get a fixed width, computed on their first 100 rows
+
+#### <a name="v4-1-2"></a>4.1.2
 
 Required Jahia version: 8.1.5.0
 
