@@ -21,6 +21,9 @@ Required Jahia version: 8.1.5.0
 * Changed: the pivot table of the Excel report groups the errors by check ID, error type, workspace, error message and extra information. A filter on the impact on the XML import opens on the errors which block an import, when the report has some
 * Changed: the Data sheet of the Excel report is sorted by check ID, error type, workspace and node path, and filters its rows from its header
 * Several values can be selected in each filter of the results. An error is displayed when it matches one of the values of each filter, and **Fix all** fixes these errors
+* Changed: `jcr:integrity-fix *` fixes nothing without `--confirm`: it prints the number of errors to fix, by check, and the command which fixes them. A script which runs `jcr:integrity-fix *` must add `--confirm` before `*`
+* Changed: `jcr:integrity-printChecks` takes its output level with `-o`, since `-l` means `--limit` in the other commands. `-l` still works, but is deprecated
+* Fixed: `jcr:integrity-check -c ""` failed with a `StringIndexOutOfBoundsException`: a blank check ID is now ignored. `jcr:integrity-configureCheck` without `-id` reported that no check has the ID `null`
 
 #### <a name="v4-1-2"></a>4.1.2
 

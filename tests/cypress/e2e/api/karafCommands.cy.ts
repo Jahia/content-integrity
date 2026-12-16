@@ -57,14 +57,17 @@ describe('Karaf shell commands', () => {
         });
     });
 
-    it('prints the conditions of execution of the checks: jcr:integrity-printChecks -l full', () => {
+    it('prints the conditions of execution of the checks: jcr:integrity-printChecks -o full', () => {
         // PagesSanityCheck applies only to the nodes of type jmix:hasTemplateNode, which only the full output prints
         const pagesLine = (output: string) => output.split('\n').find(line => line.includes('PagesSanityCheck'));
         karaf('jcr:integrity-printChecks').then(output => expect(pagesLine(output)).not.to.contain('node type = jmix:hasTemplateNode'));
+        karaf('jcr:integrity-printChecks -o full').then(output => expect(pagesLine(output)).to.contain('node type = jmix:hasTemplateNode'));
+        // -l is deprecated, but still works for the scripts which use it
         karaf('jcr:integrity-printChecks -l full').then(output => expect(pagesLine(output)).to.contain('node type = jmix:hasTemplateNode'));
     });
 
     it('prints, sets and resets a parameter of a check: jcr:integrity-configureCheck', () => {
+        karaf('jcr:integrity-configureCheck -pc').should('contain', 'No check specified: use -id');
         karaf('jcr:integrity-configureCheck -id FlatStorageCheck -pc').should('match', /FlatStorageCheck:\n\s+threshold = 500 \(/);
         karaf('jcr:integrity-configureCheck -id FlatStorageCheck -p threshold -v 3').should('contain', 'FlatStorageCheck: threshold = 3');
         graphql('{ integrity: contentIntegrity { check: integrityCheckById(id: "FlatStorageCheck") { configuration(name: "threshold") { value } } } }')
@@ -105,6 +108,14 @@ describe('Karaf shell commands', () => {
             expect(output).to.contain(`Skipping node ${ROOT}/with-value`);
             expect(output).not.to.contain(withValue);
             expect(output).to.contain(withoutValue);
+        });
+    });
+
+    it('ignores a blank check ID: jcr:integrity-check -c ""', () => {
+        // The active checks run, as without -c: LivePropertiesCheck is disabled by default
+        karaf(`jcr:cd ${ROOT} ; jcr:integrity-check -c ""`).then(output => {
+            expect(output).to.contain('Content integrity tested in');
+            expect(output).not.to.contain('Exception');
         });
     });
 
@@ -167,7 +178,7 @@ describe('Karaf shell commands', () => {
     });
 
     // Runs last: it fixes the error left on the content by the fix of the latest scan
-    it('loads the results of a given scan: jcr:integrity-printTestResults <id>, -l, printError -t and fix -t', () => {
+    it('loads the results of a given scan: jcr:integrity-printTestResults <id>, -l, printError -t and fix -t --confirm *', () => {
         scan(ROOT, ['LivePropertiesCheck']).then(({resultsId, errors}) => {
             expect(errors, 'The error left by the fix of the latest scan').to.have.length(1);
             // A newer scan, of other content: the commands load the given scan, not the latest one
@@ -178,7 +189,14 @@ describe('Karaf shell commands', () => {
             });
             karaf(`jcr:integrity-printTestResults -l 0 ${resultsId}`).should('contain', 'Printed the first 0 errors. Total number of errors: 1');
             karaf(`jcr:integrity-printError -t ${resultsId} 0`).should('match', new RegExp(`Path\\s+.*${errors[0].nodePath}`));
-            karaf(`jcr:integrity-fix -t ${resultsId} 0`).should('contain', 'Fixed the error id=0');
+            // Without --confirm, * fixes nothing: it counts the errors to fix, and prints the command which fixes them
+            karaf(`jcr:integrity-fix -t ${resultsId} *`).then(output => {
+                expect(output).to.contain(`Errors not fixed yet in the scan ${resultsId}: 1`);
+                expect(output).to.match(/LivePropertiesCheck: 1/);
+                expect(output).to.contain(`jcr:integrity-fix -t ${resultsId} --confirm *`);
+            });
+            getErrors(resultsId as string).then(stored => expect(stored[0].fixed).to.be.false);
+            karaf(`jcr:integrity-fix -t ${resultsId} --confirm *`).should('contain', 'Fixed the error id=0');
             getErrors(resultsId as string).then(stored => expect(stored[0].fixed).to.be.true);
         });
     });

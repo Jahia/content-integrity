@@ -29,7 +29,7 @@ public class CheckIntegrityCommand extends JCRCommandSupport implements Action {
 
     private static final char SKIP_MARKER = ':';
     @Reference
-    Session session;
+    private Session session;
 
     @Option(name = "-l", aliases = "--limit", description = "Maximum number of lines to print")
     private String limit;
@@ -51,10 +51,9 @@ public class CheckIntegrityCommand extends JCRCommandSupport implements Action {
     @Override
     public Object execute() throws Exception {
         final String currentPath = StringUtils.defaultString(getCurrentPath(session), "/");
-        final ContentIntegrityService service = integrityService;
         final ContentIntegrityResults integrityResults;
         try {
-            integrityResults = service.validateIntegrity(currentPath, excludedPaths, skipMP, getCurrentWorkspace(session), getChecksToExecute(service), CONSOLE);
+            integrityResults = integrityService.validateIntegrity(currentPath, excludedPaths, skipMP, getCurrentWorkspace(session), getChecksToExecute(), CONSOLE);
         } catch (ConcurrentExecutionException cee) {
             System.out.println(cee.getMessage());
             return null;
@@ -63,14 +62,17 @@ public class CheckIntegrityCommand extends JCRCommandSupport implements Action {
         return null;
     }
 
-    private List<String> getChecksToExecute(ContentIntegrityService service) {
-        if (CollectionUtils.isEmpty(checks)) return null;
+    private List<String> getChecksToExecute() {
+        // A blank ID, such as -c "", selects no check: the scan runs the active checks, as without -c
+        final List<String> checkIDs = CollectionUtils.isEmpty(checks) ? null
+                : checks.stream().map(StringUtils::trim).filter(StringUtils::isNotEmpty).collect(Collectors.toList());
+        if (CollectionUtils.isEmpty(checkIDs)) return null;
 
-        final Map<Boolean, List<String>> checkIDs = checks.stream().collect(Collectors.partitioningBy(id -> id.trim().charAt(0) != SKIP_MARKER));
-        final List<String> whiteList = checkIDs.get(true);
-        final List<String> blackList = checkIDs.get(false).stream()
-                .map(id -> id.trim().substring(1)).filter(StringUtils::isNotBlank).collect(Collectors.toList());
+        final Map<Boolean, List<String>> partition = checkIDs.stream().collect(Collectors.partitioningBy(id -> id.charAt(0) != SKIP_MARKER));
+        final List<String> whiteList = partition.get(true);
+        final List<String> blackList = partition.get(false).stream()
+                .map(id -> id.substring(1)).filter(StringUtils::isNotBlank).collect(Collectors.toList());
 
-        return Utils.getChecksToExecute(service, whiteList, blackList, CONSOLE);
+        return Utils.getChecksToExecute(integrityService, whiteList, blackList, CONSOLE);
     }
 }

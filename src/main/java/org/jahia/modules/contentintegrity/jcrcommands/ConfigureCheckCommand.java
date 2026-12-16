@@ -7,7 +7,6 @@ import org.apache.karaf.shell.api.action.Completion;
 import org.apache.karaf.shell.api.action.Option;
 import org.apache.karaf.shell.api.action.lifecycle.Reference;
 import org.apache.karaf.shell.api.action.lifecycle.Service;
-import org.apache.karaf.shell.api.console.Session;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityCheck;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityCheckConfiguration;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityService;
@@ -21,9 +20,6 @@ public class ConfigureCheckCommand extends JCRCommandSupport implements Action {
 
     @Reference
     private ContentIntegrityService integrityService;
-
-    @Reference
-    Session session;
 
     @Option(name = "-id", description = "ID of the check to configure")
     @Completion(CheckIdCompleter.class)
@@ -48,6 +44,10 @@ public class ConfigureCheckCommand extends JCRCommandSupport implements Action {
 
     @Override
     public Object execute() throws Exception {
+        if (StringUtils.isBlank(checkID)) {
+            System.out.println("No check specified: use -id");
+            return null;
+        }
         final ContentIntegrityCheck integrityCheck = integrityService.getContentIntegrityCheck(checkID);
         if (integrityCheck == null) {
             System.out.println(String.format("No check found for ID %s", checkID));

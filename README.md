@@ -14,7 +14,7 @@ Jahia module that provides an extensible service to test the integrity of the co
 > repository with a system session, whatever the permissions on the node: depending on the error, it deletes nodes and
 > their subtree, properties or access control entries, changes values, or publishes content. Back up the repository
 > before fixing errors in production, read what each fix does in the [documentation of the checks](docs/embedded-tests.md#summary),
-> and narrow the filters to the errors to fix before using **Fix all** or `jcr:integrity-fix *`.
+> and narrow the filters to the errors to fix before using **Fix all** or `jcr:integrity-fix --confirm *`.
 
 > [!CAUTION]
 > **Ce module est communautaire : il n'est pas supporté par l'équipe Engineering Jahia**, et n'est fourni avec aucune
@@ -26,7 +26,7 @@ Jahia module that provides an extensible service to test the integrity of the co
 > l'erreur, elle supprime des nœuds et leur sous-arbre, des propriétés ou des entrées de contrôle d'accès, modifie des
 > valeurs, ou publie du contenu. Sauvegardez le référentiel avant de corriger des erreurs en production, lisez ce que fait
 > chaque correction dans la [documentation des contrôles](docs/embedded-tests.md#summary), et restreignez les filtres
-> aux erreurs à corriger avant d'utiliser **Fix all** ou `jcr:integrity-fix *`.
+> aux erreurs à corriger avant d'utiliser **Fix all** ou `jcr:integrity-fix --confirm *`.
 
 * [How to use it](#how-to-use)
     * [Configuration](#configuration)
@@ -192,9 +192,9 @@ Prints out the currently registered checks.
                          
 **Options:**
 
-| Name | alias         |      Value      | Mandatory | Multiple | Description                       |
-|------|---------------|:---------------:|:---------:|:--------:|-----------------------------------|
-| -l   | --outputLevel | [simple] , full |           |          | Specifies the output level to use |
+| Name | alias               |      Value      | Mandatory | Multiple | Description                                                                                        |
+|------|---------------------|:---------------:|:---------:|:--------:|----------------------------------------------------------------------------------------------------|
+| -o   | --outputLevel, (-l) | [simple] , full |           |          | Specifies the output level to use. `-l` still works, but is deprecated: it means `--limit` in the other commands |
 
 **Example:**
 
@@ -222,7 +222,7 @@ Allows to reprint the result of a previous test.
 |------|----------------------|:----------------------:|:---------:|:--------:|----------------------------------------------------------------------------------------------------------------------------------|
 | -l   | --limit              | positive integer, [20] |           |          | Specifies the maximum number of errors to print out                                                                              |
 | -d   | --dump               |                        |           |          | Dumps the errors into report files in temp/content-integrity/ if used. The limit option is ignored when dumping                  |
-| -u   | --upload             |                        |           |          | Uploads the report files in the JCR instead of writing in on the filesystem. This option has no effect if not combined with `-d` |
+| -u   | --upload             |                        |           |          | Uploads the report files in the JCR instead of writing them on the filesystem. This option has no effect if not combined with `-d` |
 | -ef  | --excludeFixedErrors |                        |           |          | Leaves out the errors which are already fixed                                                                                    |
 
 **Example:**
@@ -272,13 +272,14 @@ or when restarting the server.
 
  
 #### jcr:integrity-fix
-Fixes some errors of a scan, using the fix provided by the check which has detected them. The errors are specified by their ID, as printed by `jcr:integrity-printTestResults`, or `*` for all the errors which are not fixed yet.
+Fixes some errors of a scan, using the fix provided by the check which has detected them. The errors are specified by their ID, as printed by `jcr:integrity-printTestResults`, or `*` for all the errors which are not fixed yet. `*` fixes nothing without `--confirm`: it prints the number of errors to fix, by check, and the command which fixes them.
 
 **Options:**
 
 | Name | alias  | Value  | Mandatory | Multiple | Description                                                                      |
 |------|--------|:------:|:---------:|:--------:|----------------------------------------------------------------------------------|
 | -t   | --test | string |           |          | ID of the scan from which to load the errors. Latest scan used if not defined    |
+|      | --confirm |     |           |          | Fixes all the errors which are not fixed yet, with `*`                           |
 
 **Example:**
 
@@ -286,6 +287,11 @@ Fixes some errors of a scan, using the fix provided by the check which has detec
     Fixed the error id=3
     Impossible to fix the error id=7
     jahia@dx()> jcr:integrity-fix *
+    Errors not fixed yet in the scan all-workspaces_2026_12_16-10_52_28_729: 3
+        LockSanityCheck: 1
+        ReferencesSanityCheck: 2
+    No error was fixed. To fix them all, run: jcr:integrity-fix -t all-workspaces_2026_12_16-10_52_28_729 --confirm *
+    jahia@dx()> jcr:integrity-fix -t all-workspaces_2026_12_16-10_52_28_729 --confirm *
 
 Not every error type can be fixed automatically. When a check provides no fix for an error, the error is reported as impossible to fix.
 

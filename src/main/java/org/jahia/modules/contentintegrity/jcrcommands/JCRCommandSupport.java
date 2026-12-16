@@ -8,78 +8,28 @@ import org.apache.karaf.shell.api.console.Terminal;
 import org.apache.karaf.shell.support.table.Col;
 import org.apache.karaf.shell.support.table.Row;
 import org.apache.karaf.shell.support.table.ShellTable;
-import org.jahia.api.settings.SettingsBean;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityService;
 import org.jahia.modules.contentintegrity.api.ExternalLogger;
 import org.jahia.modules.contentintegrity.services.ContentIntegrityResults;
-import org.jahia.osgi.BundleUtils;
-import org.jahia.services.content.JCRNodeWrapper;
-import org.jahia.services.content.JCRSessionWrapper;
-import org.json.JSONException;
-import org.json.JSONObject;
 
-import javax.jcr.PathNotFoundException;
-import javax.jcr.RepositoryException;
 import java.util.List;
-import java.util.UUID;
 
 // TODO : this is a fork from org.jahia.bundles.jcrcommands , which doesn't export a required package
 public class JCRCommandSupport {
 
-    public static String WORKSPACE = "JcrCommand.WORKSPACE";
-    public static String PATH = "JcrCommand.PATH";
+    // The keys of the session where jcr:cd and jcr:workspace store the current path and workspace
+    private static final String WORKSPACE = "JcrCommand.WORKSPACE";
+    private static final String PATH = "JcrCommand.PATH";
     protected static final ExternalLogger CONSOLE = System.out::println;
     private static final int DEFAULT_LIMIT = 20;
 
     protected String getCurrentPath(Session session) {
-        String path = (String) session.get(PATH);
-        if (path == null) {
-            path = "/";
-            setCurrentPath(session, path);
-        }
-        return path;
-    }
-
-    protected void setCurrentPath(Session session, String path) {
-        session.put(PATH, path);
+        return StringUtils.defaultString((String) session.get(PATH), "/");
     }
 
     protected String getCurrentWorkspace(Session session) {
-        String workspace = (String) session.get(WORKSPACE);
-        if (workspace == null) {
-            workspace = "default";
-            setCurrentWorkspace(session, workspace);
-        }
-        return workspace;
-    }
-
-    protected void setCurrentWorkspace(Session session, String workspace) {
-        session.put(WORKSPACE, workspace);
-    }
-
-    protected JCRNodeWrapper getNode(JCRSessionWrapper jcrsession, String path, Session session) throws RepositoryException {
-        if (path == null) {
-            return jcrsession.getNode(getCurrentPath(session));
-        } else if (path.startsWith("/")) {
-            return jcrsession.getNode(path);
-        } else if (path.equals("..")) {
-            JCRNodeWrapper n = jcrsession.getNode(getCurrentPath(session));
-            return n.getParent();
-        } else {
-            try {
-                JCRNodeWrapper n = jcrsession.getNode(getCurrentPath(session));
-                return n.getNode(path);
-            } catch (PathNotFoundException e) {
-                try {
-                    // Try with UUID
-                    UUID.fromString(path);
-                    return jcrsession.getNodeByIdentifier(path);
-                } catch (IllegalArgumentException e1) {
-                    throw e;
-                }
-            }
-        }
+        return StringUtils.defaultString((String) session.get(WORKSPACE), "default");
     }
 
     /**
@@ -106,11 +56,11 @@ public class JCRCommandSupport {
         return errors.get(errorIdx);
     }
 
-    protected void printContentIntegrityErrors(ContentIntegrityResults results, String limitStr, Session session) throws JSONException {
+    protected void printContentIntegrityErrors(ContentIntegrityResults results, String limitStr, Session session) {
         printContentIntegrityErrors(results, limitStr, true, session);
     }
 
-    protected void printContentIntegrityErrors(ContentIntegrityResults results, String limitStr, boolean printFixedErrors, Session session) throws JSONException {
+    protected void printContentIntegrityErrors(ContentIntegrityResults results, String limitStr, boolean printFixedErrors, Session session) {
         if (results == null) {
             System.out.println("An error occurred while testing the content integrity");
             return;
@@ -129,7 +79,6 @@ public class JCRCommandSupport {
         table.column(new Col("Fixed").alignCenter());
         table.column(new Col("Error"));
         table.column(new Col("Workspace").alignCenter());
-        //table.column(new Col("Path"));
         table.column(new Col("UUID"));
         table.column(new Col("Node type"));
         table.column(new Col("Locale").alignCenter());
@@ -139,21 +88,19 @@ public class JCRCommandSupport {
         int nbPrintedErrors = 0;
         final int limit = NumberUtils.toInt(limitStr, DEFAULT_LIMIT);
         for (ContentIntegrityError error : errors) {
-            if (nbPrintedErrors >= limit) continue;
+            if (nbPrintedErrors >= limit) break;
             final boolean fixed = error.isFixed();
             if (printFixedErrors || !fixed) {
                 nbPrintedErrors++;
                 final Row row = table.addRow();
-                final JSONObject json = error.toJSON();
                 row.addContent(errorID,
                         fixed ? "X" : "",
-                        json.get("checkName"),
-                        json.get("workspace"),
-                        //json.get("path"),
-                        json.get("uuid"),
-                        error.getPrimaryType(),
-                        json.get("locale"),
-                        json.get("message"));
+                        StringUtils.defaultString(error.getIntegrityCheckName()),
+                        StringUtils.defaultString(error.getWorkspace()),
+                        StringUtils.defaultString(error.getUuid()),
+                        StringUtils.defaultString(error.getPrimaryType()),
+                        StringUtils.defaultString(error.getLocale()),
+                        StringUtils.defaultString(error.getConstraintMessage()));
             }
             errorID++;
         }
@@ -161,10 +108,5 @@ public class JCRCommandSupport {
         final int errorsCount = errors.size();
         if (errorsCount > errorID)
             System.out.println(String.format("Printed the first %s errors. Total number of errors: %s", nbPrintedErrors, errorsCount));
-    }
-
-    protected static String getProperty(String name) {
-        final String property = BundleUtils.getOsgiService(SettingsBean.class, null).getPropertiesFile().getProperty(name);
-        return property != null ? property : System.getProperty(name);
     }
 }
