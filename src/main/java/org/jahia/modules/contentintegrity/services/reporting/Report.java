@@ -3,7 +3,6 @@ package org.jahia.modules.contentintegrity.services.reporting;
 import org.apache.commons.collections.MapUtils;
 import org.apache.commons.lang.StringUtils;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
-import org.jahia.modules.contentintegrity.api.ContentIntegrityErrorType;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -13,7 +12,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.function.Consumer;
 
 public abstract class Report {
@@ -38,6 +36,10 @@ public abstract class Report {
         return Integer.MAX_VALUE;
     }
 
+    protected static boolean isBlockingImport(ContentIntegrityError error) {
+        return error.getErrorType() != null && error.getErrorType().isBlockingImport();
+    }
+
     protected static List<String> toTextElementsList(ContentIntegrityError error) {
         final List<String> list = new ArrayList<>();
         toTextElements(error, list::add);
@@ -48,7 +50,7 @@ public abstract class Report {
         accumulator.accept(Objects.toString(error.getIntegrityCheckID()));
         accumulator.accept(Objects.toString(error.isFixed()));
         accumulator.accept(Objects.toString(error.getErrorType()));
-        accumulator.accept(Optional.ofNullable(error.getErrorType()).map(ContentIntegrityErrorType::isBlockingImport).orElse(Boolean.FALSE).toString());
+        accumulator.accept(Boolean.toString(isBlockingImport(error)));
         accumulator.accept(error.getWorkspace());
         accumulator.accept(error.getUuid());
         accumulator.accept(error.getPath());

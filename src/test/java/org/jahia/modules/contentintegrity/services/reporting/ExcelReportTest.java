@@ -40,8 +40,9 @@ public class ExcelReportTest {
     private static final List<String> CHECKS = Arrays.asList("ReferencesSanityCheck", "LockSanityCheck", "AceSanityCheck");
     // BROKEN_REF blocks an XML import, INCONSISTENT_LOCK does not
     private static final List<String> ERROR_TYPES = Arrays.asList("BROKEN_REF", "INCONSISTENT_LOCK");
-    // The columns which sort the rows: check ID, error type, workspace and node path
-    private static final List<Integer> SORT_COLUMNS = Arrays.asList(0, 2, 4, 6);
+    // The rows sort by check ID, error type, workspace and node path, the columns 0, 2, 4 and 6
+    private static final Comparator<List<String>> DATA_ORDER = Comparator.<List<String>, String>comparing(row -> row.get(0))
+            .thenComparing(row -> row.get(2)).thenComparing(row -> row.get(4)).thenComparing(row -> row.get(6));
 
     private static final ExcelReport report = new ExcelReport();
     // The rows expected in the Data sheet, in their order
@@ -57,21 +58,19 @@ public class ExcelReportTest {
             final String errorType = ERROR_TYPES.get(i % ERROR_TYPES.size());
             errors.add(error(i, check, new ContentIntegrityErrorTypeImpl(errorType, errorType.equals(ERROR_TYPES.get(0)))));
         }
-        Comparator<List<String>> order = Comparator.comparing(row -> row.get(SORT_COLUMNS.get(0)));
-        for (int column : SORT_COLUMNS.subList(1, SORT_COLUMNS.size())) {
-            order = order.thenComparing(row -> row.get(column));
-        }
         expectedRows = errors.stream()
                 .map(Report::toTextElementsList)
                 .map(row -> row.stream().map(StringUtils::defaultString).collect(Collectors.toList()))
-                .sorted(order)
+                .sorted(DATA_ORDER)
                 .collect(Collectors.toList());
 
         workbook = write(errors);
     }
 
     private static ContentIntegrityError error(int i, String check, ContentIntegrityErrorTypeImpl errorType) {
-        return ContentIntegrityErrorImpl.restoreError("error-" + i, "/sites/mySite/home/page-" + (NB_ERRORS - i), "uuid-" + i,
+        // ReferencesSanityCheck sorts last, after the 100 rows which give the widths: its paths are the longest ones
+        final String folder = check.equals(CHECKS.get(0)) ? "/sites/mySite/home/a-folder-sorted-last/" : "/sites/mySite/home/";
+        return ContentIntegrityErrorImpl.restoreError("error-" + i, folder + "page-" + (NB_ERRORS - i), "uuid-" + i,
                 "jnt:page", null, i % 5 < 2 ? "default" : "live", "en", errorType, "Broken reference", check,
                 check, Collections.emptyMap(), Collections.emptySet(), false);
     }
@@ -128,6 +127,8 @@ public class ExcelReportTest {
     @Test
     public void filtersTheDataSheetFromItsHeader() {
         assertThat(workbook.getSheet("Data").getCTWorksheet().getAutoFilter().getRef(), is("A1:N" + (NB_ERRORS + 1)));
+        // The filter on the impact on the XML import is set on the pivot table only: the Data sheet shows every row
+        assertThat(workbook.getSheet("Data").getCTWorksheet().getAutoFilter().sizeOfFilterColumnArray(), is(0));
     }
 
     @Test
@@ -139,6 +140,8 @@ public class ExcelReportTest {
         }
         // The paths are longer than the header "Node path": the longest one of the first 100 rows gives the width
         final int longestPath = expectedRows.subList(0, 100).stream().mapToInt(row -> row.get(6).length()).max().orElse(0);
+        final int longestPathOfAllRows = expectedRows.stream().mapToInt(row -> row.get(6).length()).max().orElse(0);
+        assertTrue("A longer path follows the first 100 rows", longestPathOfAllRows > longestPath);
         assertThat(data.getColumnWidth(6), is((longestPath + 2) * 256));
     }
 
@@ -183,6 +186,16 @@ public class ExcelReportTest {
         final XSSFPivotTable pivotTable = getPivotTable(write(Collections.singletonList(
                 error(0, CHECKS.get(0), new ContentIntegrityErrorTypeImpl(ERROR_TYPES.get(1), false)))));
         assertThat(pivotTable.getCTPivotTableDefinition().getPageFields().getPageFieldArray(0).isSetItem(), is(false));
+    }
+
+    @Test
+    public void writesAReportWithoutError() throws IOException {
+        final XSSFWorkbook written = write(Collections.emptyList());
+        final XSSFSheet data = written.getSheet("Data");
+        assertThat(data.getLastRowNum(), is(0));
+        assertThat(data.getRow(0).getCell(0).getStringCellValue(), is("Check ID"));
+        assertThat(data.getCTWorksheet().getAutoFilter().getRef(), is("A1:N1"));
+        assertThat(getPivotTable(written).getCTPivotTableDefinition().getPageFields().getPageFieldArray(0).isSetItem(), is(false));
     }
 
     @Test

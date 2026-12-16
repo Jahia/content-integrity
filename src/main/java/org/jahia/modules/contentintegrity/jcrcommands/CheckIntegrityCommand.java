@@ -50,7 +50,7 @@ public class CheckIntegrityCommand extends JCRCommandSupport implements Action {
 
     @Override
     public Object execute() throws Exception {
-        final String currentPath = StringUtils.defaultString(getCurrentPath(session), "/");
+        final String currentPath = getCurrentPath(session);
         final ContentIntegrityResults integrityResults;
         try {
             integrityResults = integrityService.validateIntegrity(currentPath, excludedPaths, skipMP, getCurrentWorkspace(session), getChecksToExecute(), CONSOLE);
@@ -63,10 +63,12 @@ public class CheckIntegrityCommand extends JCRCommandSupport implements Action {
     }
 
     private List<String> getChecksToExecute() {
-        // A blank ID, such as -c "", selects no check: the scan runs the active checks, as without -c
-        final List<String> checkIDs = CollectionUtils.isEmpty(checks) ? null
-                : checks.stream().map(StringUtils::trim).filter(StringUtils::isNotEmpty).collect(Collectors.toList());
-        if (CollectionUtils.isEmpty(checkIDs)) return null;
+        if (CollectionUtils.isEmpty(checks)) return null;
+        final List<String> checkIDs = checks.stream().map(StringUtils::trim).filter(StringUtils::isNotEmpty).collect(Collectors.toList());
+        if (checkIDs.isEmpty()) {
+            System.out.println("No check ID given with -c: running the active checks");
+            return null;
+        }
 
         final Map<Boolean, List<String>> partition = checkIDs.stream().collect(Collectors.partitioningBy(id -> id.charAt(0) != SKIP_MARKER));
         final List<String> whiteList = partition.get(true);

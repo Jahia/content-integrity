@@ -60,10 +60,6 @@ public class ExcelReport extends Report {
                     .thenComparing(e -> StringUtils.defaultString(e.getWorkspace()))
                     .thenComparing(e -> StringUtils.defaultString(e.getPath()));
 
-    private static boolean isBlockingImport(ContentIntegrityError error) {
-        return error.getErrorType() != null && error.getErrorType().isBlockingImport();
-    }
-
     /**
      * Selects "true" in the filter of the pivot table on the impact on the XML import. A selected item needs the values of
      * the field in the cache, which the other fields leave empty until the cache is refreshed: "false" then "true".
@@ -139,8 +135,9 @@ public class ExcelReport extends Report {
         pivotTable.addColumnLabel(DataConsolidateFunction.COUNT, colNames.indexOf(PIVOT_COUNT_COLUMN), "Count");
         final int filterColumn = colNames.indexOf(PIVOT_FILTER_COLUMN);
         pivotTable.addReportFilter(filterColumn);
-        // As the results do, the pivot table opens on the errors which block an XML import, when there are some
-        if (errors.stream().anyMatch(ExcelReport::isBlockingImport)) {
+        // As the default filter of the results screen does (DEFAULT_FILTERS of columns.js), the pivot table opens on the
+        // errors which block an XML import, when there are some
+        if (errors.stream().anyMatch(Report::isBlockingImport)) {
             selectBlockingImportErrors(pivotTable, filterColumn);
         }
         pivotTable.getPivotCacheDefinition().getCTPivotCacheDefinition().getCacheSource().getWorksheetSource().setRef(

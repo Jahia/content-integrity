@@ -51,6 +51,7 @@ public class FixIntegrityErrorsCommand extends JCRCommandSupport implements Acti
 
         final List<ContentIntegrityError> errors = results.getErrors();
         if (errorIDs.contains("*")) {
+            if (errorIDs.size() > 1) System.out.println("* selects all the errors: the other IDs are ignored");
             if (!confirm) {
                 printErrorsToFix(results);
                 return null;

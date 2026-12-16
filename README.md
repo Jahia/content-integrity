@@ -272,7 +272,7 @@ or when restarting the server.
 
  
 #### jcr:integrity-fix
-Fixes some errors of a scan, using the fix provided by the check which has detected them. The errors are specified by their ID, as printed by `jcr:integrity-printTestResults`, or `*` for all the errors which are not fixed yet. `*` fixes nothing without `--confirm`: it prints the number of errors to fix, by check, and the command which fixes them.
+Fixes some errors of a scan, using the fix provided by the check which has detected them. The errors are specified by their ID, as printed by `jcr:integrity-printTestResults`, or `*` for all the errors which are not fixed yet. `*` fixes nothing without `--confirm`: it prints the number of errors to fix, by check, and the command which fixes them. The other IDs given with `*` are ignored.
 
 **Options:**
 
