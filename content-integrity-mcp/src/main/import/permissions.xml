@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+The permissions of the tools of the MCP server. They are directly under /permissions and have no child, because a role
+which holds a permission holds every permission below it (ADR 0021 of mcp-server). Each tool also requires the
+permission of the administration screen of content-integrity on the root node.
+-->
+<permissions jcr:primaryType="jnt:permission"
+             xmlns:jcr="http://www.jcp.org/jcr/1.0"
+             xmlns:jnt="http://www.jahia.org/jahia/nt/1.0">
+    <!-- The tools which read the checks and the results, and run the scans -->
+    <contentIntegrityMcp jcr:primaryType="jnt:permission"/>
+    <!-- The tool which fixes the errors: not a child of contentIntegrityMcp, so that a role can read without fixing -->
+    <contentIntegrityMcpFix jcr:primaryType="jnt:permission"/>
+</permissions>

@@ -8,7 +8,7 @@ import org.apache.karaf.shell.api.console.CommandLine;
 import org.apache.karaf.shell.api.console.Session;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
 import org.jahia.modules.contentintegrity.api.ContentIntegrityService;
-import org.jahia.modules.contentintegrity.services.ContentIntegrityResults;
+import org.jahia.modules.contentintegrity.api.ContentIntegrityResults;
 
 import java.util.ArrayList;
 import java.util.List;

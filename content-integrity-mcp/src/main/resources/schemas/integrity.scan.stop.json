@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "executionId": {"type": "string", "description": "The identifier returned by integrity.scan.start"}
+  },
+  "required": ["executionId"],
+  "additionalProperties": false
+}

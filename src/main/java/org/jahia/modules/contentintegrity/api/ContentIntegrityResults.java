@@ -1,7 +1,6 @@
-package org.jahia.modules.contentintegrity.services;
+package org.jahia.modules.contentintegrity.api;
 
 import org.apache.commons.lang.time.FastDateFormat;
-import org.jahia.modules.contentintegrity.api.ContentIntegrityError;
 import org.jahia.utils.DateUtils;
 
 import java.util.ArrayList;

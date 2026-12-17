@@ -1,8 +1,5 @@
 package org.jahia.modules.contentintegrity.api;
 
-import org.jahia.modules.contentintegrity.services.ContentIntegrityResults;
-import org.jahia.modules.contentintegrity.services.ContentIntegrityResultsSummary;
-import org.jahia.modules.contentintegrity.services.exceptions.ConcurrentExecutionException;
 
 import javax.jcr.RepositoryException;
 import java.util.List;

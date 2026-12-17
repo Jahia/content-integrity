@@ -3,31 +3,49 @@ package org.jahia.modules.contentintegrity.graphql.model;
 import graphql.annotations.annotationTypes.GraphQLDescription;
 import graphql.annotations.annotationTypes.GraphQLField;
 import graphql.annotations.annotationTypes.GraphQLName;
+import org.jahia.modules.contentintegrity.api.FixAllProgress;
 
 // The state of a fix of all the errors at a given time: an event of its subscription, or the answer of its query
 @GraphQLDescription("The progress of a fix of all the errors matching filters, run in the background")
 public class GqlFixAllProgress {
 
+    private static final String UNKNOWN_EXECUTION = "Unknown execution ID";
+
     private final String id, status, resultsID, error;
     private final int total, processed, fixed, failed, skipped;
     private final GqlFixAllErrorsResult result;
+    private final boolean running;
 
-    GqlFixAllProgress(String id, String status, String resultsID, int total, int processed, int fixed, int failed, int skipped,
-                      GqlFixAllErrorsResult result, String error) {
+    GqlFixAllProgress(FixAllProgress progress) {
+        id = progress.getID();
+        status = progress.getStatus().getDescription();
+        resultsID = progress.getResultsID();
+        total = progress.getTotal();
+        processed = progress.getProcessed();
+        fixed = progress.getFixed();
+        failed = progress.getFailed();
+        skipped = progress.getSkipped();
+        result = progress.getOutcome() == null ? null : new GqlFixAllErrorsResult(progress.getOutcome());
+        error = progress.getFailure();
+        running = progress.isRunning();
+    }
+
+    private GqlFixAllProgress(String id) {
         this.id = id;
-        this.status = status;
-        this.resultsID = resultsID;
-        this.total = total;
-        this.processed = processed;
-        this.fixed = fixed;
-        this.failed = failed;
-        this.skipped = skipped;
-        this.result = result;
-        this.error = error;
+        status = UNKNOWN_EXECUTION;
+        resultsID = null;
+        total = processed = fixed = failed = skipped = 0;
+        result = null;
+        error = null;
+        running = false;
+    }
+
+    static GqlFixAllProgress unknown(String executionID) {
+        return new GqlFixAllProgress(executionID);
     }
 
     boolean isRunning() {
-        return GqlFixAllExecution.Status.RUNNING.getDescription().equals(status);
+        return running;
     }
 
     @GraphQLField
