@@ -71,7 +71,9 @@ export const NodeErrorsPanel = ({workspace, path, focusedErrorId, resultsId, fix
     const {t, i18n} = useTranslation('content-integrity');
     const panelRef = useRef(null);
     const onCloseRef = useRef(onClose);
-    onCloseRef.current = onClose;
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    }, [onClose]);
     const {data, loading, error, refetch} = useQuery(GET_NODE_ERRORS, {
         variables: {resultsID: resultsId, workspace, path},
         fetchPolicy: 'no-cache'
