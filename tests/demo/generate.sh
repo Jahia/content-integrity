@@ -56,6 +56,7 @@ extra() {
   site "$site_key" en
   fixture checks/HomePageDeclarationCheck.groovy "home-$site_key.groovy" "s/SITEKEY/$site_key/g;s/\"SCENARIO\"/\"$home_scenario\"/g"
   if [[ -n "$groups_scenario" ]]; then fixture checks/SiteLevelSystemGroupsCheck.groovy "groups-$site_key.groovy" "s/SITEKEY/$site_key/g;s/\"SCENARIO\"/\"$groups_scenario\"/g"; fi
+  return 0
 }
 extra integrityDemoNoHome NO_HOME GROUP_DOES_NOT_EXIST
 extra integrityDemoFallback FALLBACK_ON_NAME
