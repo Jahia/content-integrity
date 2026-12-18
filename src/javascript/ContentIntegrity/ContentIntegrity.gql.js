@@ -56,7 +56,7 @@ export const RESET_CHECK_CONFIGURATIONS = gql`
 
 // One aliased `configure` call per changed value, every name and value passed as a variable.
 export const buildSaveConfigurationsQuery = count => {
-    const indexes = [...Array(count).keys()];
+    const indexes = Array.from({length: count}, (_, i) => i);
     const variables = indexes.map(i => `$n${i}: String!, $v${i}: String!`).join(', ');
     const calls = indexes.map(i => `c${i}: configure(name: $n${i}, value: $v${i})`).join('\n');
     return gql`

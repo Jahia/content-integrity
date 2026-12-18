@@ -21,7 +21,7 @@ trap 'rm -rf "$OUT"' EXIT
 P() { r=$(cd "$OUT" && curl -s -u "$AUTH" -H "Origin: $BASE" "$BASE/modules/api/provisioning" -F "script=[{\"executeScript\":\"$1\"}];type=application/json" -F "file=@$1"); echo "$r $1"; }
 
 DELETE=$(find "$TESTS/node_modules/@jahia/cypress" -name deleteSite.groovy | head -1)
-[ -n "$DELETE" ] || { echo "Run yarn install in $TESTS first" >&2; exit 1; }
+[[ -n "$DELETE" ]] || { echo "Run yarn install in $TESTS first" >&2; exit 1; }
 
 for f in "$TESTS"/cypress/fixtures/groovy/checks/*-cleanup.groovy; do
   n=$(basename "$f"); sed -e "s/SITEKEY/integrityDemo/g" "$f" > "$OUT/$n"; P "$n"

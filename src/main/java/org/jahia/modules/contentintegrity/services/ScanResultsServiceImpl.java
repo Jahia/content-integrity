@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
 
 @Component(service = ScanResultsService.class, immediate = true)
 public class ScanResultsServiceImpl implements ScanResultsService {
@@ -47,7 +48,7 @@ public class ScanResultsServiceImpl implements ScanResultsService {
         private final int total;
         // Written by the thread of the execution only, read by the clients which follow it
         private volatile int processed, fixed, failed, skipped;
-        private volatile FixAllOutcome outcome;
+        private final AtomicReference<FixAllOutcome> outcome = new AtomicReference<>();
         private volatile String failure;
         private volatile FixAllProgress.Status status = FixAllProgress.Status.RUNNING;
 
@@ -68,7 +69,7 @@ public class ScanResultsServiceImpl implements ScanResultsService {
             // The status first: the outcome is set before it
             final FixAllProgress.Status currentStatus = status;
             return new FixAllProgress(id, currentStatus, resultsID, total, processed, fixed, failed, skipped,
-                    currentStatus == FixAllProgress.Status.FINISHED ? outcome : null, failure);
+                    currentStatus == FixAllProgress.Status.FINISHED ? outcome.get() : null, failure);
         }
     }
 
@@ -98,7 +99,7 @@ public class ScanResultsServiceImpl implements ScanResultsService {
             sessionFactory.setCurrentUser(currentUser);
             try {
                 // The outcome is set before the status, so that a client which reads the status finds it
-                execution.outcome = errors.fixAll(execution::onProgress);
+                execution.outcome.set(errors.fixAll(execution::onProgress));
                 execution.status = FixAllProgress.Status.FINISHED;
             } catch (RuntimeException e) {
                 logger.error("The fix of all the errors of the results {} failed", resultsID, e);

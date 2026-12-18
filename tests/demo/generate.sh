@@ -29,7 +29,7 @@ if G "{\"query\":\"{ jcr { nodeByPath(path: \\\"/sites/$SITE\\\") { uuid } } }\"
 fi
 
 CREATE=$(find "$TESTS/node_modules/@jahia/cypress" -name createSite.groovy | head -1)
-[ -n "$CREATE" ] || { echo "Run yarn install in $TESTS first" >&2; exit 1; }
+[[ -n "$CREATE" ]] || { echo "Run yarn install in $TESTS first" >&2; exit 1; }
 site() { # $1 site key, $2 languages
   sed -e "s/SITEKEY/$1/g;s/SERVERNAME/localhost/g;s/TEMPLATES_SET/templates-system/g;s/LOCALE/en/g;s/LANGUAGES/$2/g" "$CREATE" > "$OUT/create-$1.groovy"; P "create-$1.groovy"
 }
@@ -51,10 +51,12 @@ fixture nodeErrors/frameWithoutSize.groovy frameWithoutSize.groovy "s/SITEKEY/$S
 fixture virtualNodes/vfsMount.groovy vfsMount.groovy "s/MOUNT_NAME/$SITE/g"
 
 # The scenarios of the home page and of the site groups which can't share a site with the ones of integrityDemo
-extra() { # $1 site key, $2 home page scenario, $3 site group scenario (optional)
-  site "$1" en
-  fixture checks/HomePageDeclarationCheck.groovy "home-$1.groovy" "s/SITEKEY/$1/g;s/\"SCENARIO\"/\"$2\"/g"
-  if [ -n "$3" ]; then fixture checks/SiteLevelSystemGroupsCheck.groovy "groups-$1.groovy" "s/SITEKEY/$1/g;s/\"SCENARIO\"/\"$3\"/g"; fi
+extra() {
+  local site_key="$1" home_scenario="$2" groups_scenario="${3:-}"
+  site "$site_key" en
+  fixture checks/HomePageDeclarationCheck.groovy "home-$site_key.groovy" "s/SITEKEY/$site_key/g;s/\"SCENARIO\"/\"$home_scenario\"/g"
+  if [[ -n "$groups_scenario" ]]; then fixture checks/SiteLevelSystemGroupsCheck.groovy "groups-$site_key.groovy" "s/SITEKEY/$site_key/g;s/\"SCENARIO\"/\"$groups_scenario\"/g"; fi
+  return 0
 }
 extra integrityDemoNoHome NO_HOME GROUP_DOES_NOT_EXIST
 extra integrityDemoFallback FALLBACK_ON_NAME

@@ -25,7 +25,7 @@ const withPathBreaks = path => path.split('/').map((part, i) => (
 
 // The checks name their additional information with technical keys, such as property-name
 const toLabel = key => {
-    const words = String(key).replace(/[-_]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim().toLowerCase();
+    const words = String(key).replaceAll(/[-_]+/g, ' ').replaceAll(/([a-z])([A-Z])/g, '$1 $2').trim().toLowerCase();
     return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
