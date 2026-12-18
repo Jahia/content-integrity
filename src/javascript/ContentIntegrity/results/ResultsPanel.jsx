@@ -28,6 +28,7 @@ import {FixStatus} from './FixStatus';
 import {FixAllAction} from './FixAllAction';
 import {DeleteResultsAction, ResultsMenu} from './DeleteResultsAction';
 import {FIX_STATES, useFixError} from './useFixError';
+import {useResultsSelection} from './useResultsSelection';
 import {JcrBrowserLink} from '../common/JcrBrowserLink';
 import {ReportLinks} from '../common/ReportLinks';
 import {EmptyState} from '../common/EmptyState';
@@ -51,6 +52,8 @@ const nodeFixState = (errors, states) => {
 const COUNTED_STATUSES = ['finished', 'interrupted'];
 const DATE_WITH_MILLISECONDS = {year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3};
 // The default filter shows only the errors which block an XML import, when there are some: otherwise it would hide all of them
+// Whether the node selected is in none of the workspaces filtered, when the results are filtered on their workspace
+const isOutsideWorkspaces = (selection, workspaces) => workspaces !== undefined && selection !== null && !workspaces.includes(selection.workspace);
 const defaultFiltersOf = summary => (summary?.importErrorCount > 0 ? DEFAULT_FILTERS : NO_FILTERS);
 const EMPTY = '__empty__';
 const toOptionValue = name => (name === null || name === undefined || name === '' ? EMPTY : String(name));
@@ -115,30 +118,12 @@ export const ResultsPanel = ({requestedResultsId, refreshCount, isScanLocked, on
     // The results of a running scan are not deleted
     const deletableCount = summaries.filter(s => s.status !== 'running').length;
 
-    // The results chosen in the list, displayed while they are still stored: after a deletion, no results are displayed
-    // until a scan is chosen
-    const [chosenId, setChosenId] = useState(null);
-    const resultsId = ids.includes(chosenId) ? chosenId : null;
-    const [page, setPage] = useState(1);
+    const {resultsId, chooseResults, page, setPage, selection, setSelection, collapsed, toggleNode} =
+        useResultsSelection(ids, requestedResultsId, onRequestConsumed);
     const [pageSize, setPageSize] = useState(20);
     // The filters belong to the displayed results: other results start again from their own default filters
     const [filterState, setFilterState] = useState({resultsId: null, filters: NO_FILTERS});
     const [visibleColumns, setVisibleColumns] = useState(DEFAULT_VISIBLE_COLUMNS);
-    // The node whose errors are displayed beside the table, and the error of the clicked row
-    const [selection, setSelection] = useState(null);
-    // The nodes whose errors are hidden in the tree: all are expanded by default
-    const [collapsed, setCollapsed] = useState(new Set());
-    const toggleNode = key => setCollapsed(prev => {
-        const next = new Set(prev);
-        if (next.has(key)) {
-            next.delete(key);
-        } else {
-            next.add(key);
-        }
-
-        return next;
-    });
-
     // A scan that just ended is not in the list yet: refresh it before selecting the requested results.
     const {refetch: refetchList} = list;
     useEffect(() => {
@@ -147,33 +132,11 @@ export const ResultsPanel = ({requestedResultsId, refreshCount, isScanLocked, on
         }
     }, [requestedResultsId, refetchList]);
 
-    // Other results start from their first page, with no node selected and every node expanded
-    const chooseResults = id => {
-        if (id !== chosenId) {
-            setChosenId(id);
-            setPage(1);
-            setSelection(null);
-            setCollapsed(new Set());
-        }
-    };
-
-    // A scan that just ended is displayed once it is in the list. When the page opens or is reloaded, no results are
-    // displayed until a scan is chosen.
-    if (requestedResultsId && ids.includes(requestedResultsId)) {
-        chooseResults(requestedResultsId);
-    }
-
-    useEffect(() => {
-        if (requestedResultsId && requestedResultsId === chosenId) {
-            onRequestConsumed();
-        }
-    }, [requestedResultsId, chosenId, onRequestConsumed]);
-
     const selectedSummary = summaries.find(s => s.id === resultsId);
     const filters = filterState.resultsId === resultsId ? filterState.filters : defaultFiltersOf(selectedSummary);
     // The panel displays the errors of a node in one workspace: filtered on other workspaces only, the table no longer
     // displays this node, so the panel is closed
-    if (filters.workspace !== undefined && selection && !filters.workspace.includes(selection.workspace)) {
+    if (isOutsideWorkspaces(selection, filters.workspace)) {
         setSelection(null);
     }
 

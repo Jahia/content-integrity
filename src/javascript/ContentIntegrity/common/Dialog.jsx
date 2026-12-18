@@ -95,7 +95,7 @@ export const Dialog = ({isOpen, title, onClose, actions, children, size}) => {
                  className={[styles.dialog, size === 'large' && styles.dialogLarge, size === 'xlarge' && styles.dialogXLarge].filter(Boolean).join(' ')}
                  // A modal <dialog> makes inert the menus of Moonstone, which it renders in the body
                  // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-                 role="dialog"
+                 role="dialog" // NOSONAR
                  aria-modal="true"
                  aria-labelledby={titleId}
             >
