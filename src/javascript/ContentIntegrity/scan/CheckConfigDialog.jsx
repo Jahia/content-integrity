@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useMemo, useState} from 'react';
 import PropTypes from 'prop-types';
 import {useApolloClient, useQuery} from '@apollo/client';
 import {useTranslation} from 'react-i18next';
@@ -28,9 +28,12 @@ export const CheckConfigDialog = ({checkId, onClose}) => {
         .filter(c => SUPPORTED_TYPES.includes(c.type))
         .sort((a, b) => a.rank - b.rank), [data]);
 
-    useEffect(() => {
+    // The values start from the configuration read from the server
+    const [valuesOf, setValuesOf] = useState(null);
+    if (valuesOf !== configurations) {
+        setValuesOf(configurations);
         setValues(Object.fromEntries(configurations.map(c => [c.name, c.value ?? ''])));
-    }, [configurations]);
+    }
 
     const changed = configurations.filter(c => String(values[c.name] ?? '') !== String(c.value ?? ''));
     const invalid = configurations.filter(c => !isValid(c.type, values[c.name] ?? ''));

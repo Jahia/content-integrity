@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {useQuery} from '@apollo/client';
 import {useTranslation} from 'react-i18next';
 import {Add, Button, Cancel, Chip, Header, Reload, Typography} from '@jahia/moonstone';
@@ -30,18 +30,17 @@ export const ContentIntegrityAdmin = () => {
 
     // When the followed scan ends, display its results. A scan which stored none (failed, or no check
     // selected) still refreshes the results card, so that it never shows a state older than the scan.
-    const previousStatus = useRef(execution.status);
-    useEffect(() => {
-        if (previousStatus.current === RUNNING && execution.status !== RUNNING) {
+    const [previousStatus, setPreviousStatus] = useState(execution.status);
+    if (execution.status !== previousStatus) {
+        setPreviousStatus(execution.status);
+        if (previousStatus === RUNNING) {
             if (execution.resultsID) {
                 setRequestedResultsId(execution.resultsID);
             } else {
                 setRefreshCount(c => c + 1);
             }
         }
-
-        previousStatus.current = execution.status;
-    }, [execution.status, execution.resultsID]);
+    }
 
     const openDialog = useCallback(() => setDialogOpen(true), []);
     const closeDialog = useCallback(() => setDialogOpen(false), []);

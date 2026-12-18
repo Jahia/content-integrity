@@ -28,6 +28,7 @@ import {FixStatus} from './FixStatus';
 import {FixAllAction} from './FixAllAction';
 import {DeleteResultsAction, ResultsMenu} from './DeleteResultsAction';
 import {FIX_STATES, useFixError} from './useFixError';
+import {useResultsSelection} from './useResultsSelection';
 import {JcrBrowserLink} from '../common/JcrBrowserLink';
 import {ReportLinks} from '../common/ReportLinks';
 import {EmptyState} from '../common/EmptyState';
@@ -51,7 +52,13 @@ const nodeFixState = (errors, states) => {
 const COUNTED_STATUSES = ['finished', 'interrupted'];
 const DATE_WITH_MILLISECONDS = {year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3};
 // The default filter shows only the errors which block an XML import, when there are some: otherwise it would hide all of them
+// Whether the node selected is in none of the workspaces filtered, when the results are filtered on their workspace
+const isOutsideWorkspaces = (selection, workspaces) => workspaces !== undefined && selection !== null && !workspaces.includes(selection.workspace);
 const defaultFiltersOf = summary => (summary?.importErrorCount > 0 ? DEFAULT_FILTERS : NO_FILTERS);
+// The filters belong to the results displayed: other results start from their own default filters
+const filtersOf = (filterState, resultsId, summary) => (filterState.resultsId === resultsId ? filterState.filters : defaultFiltersOf(summary));
+// The log of the results displayed is open when the administrator opened it, and else when the scan failed
+const isLogsExpandedOf = (logsState, resultsId, summary) => (logsState.resultsId === resultsId ? logsState.isExpanded : summary?.status === 'failed');
 const EMPTY = '__empty__';
 const toOptionValue = name => (name === null || name === undefined || name === '' ? EMPTY : String(name));
 const fromOptionValue = value => (value === EMPTY ? '' : value);
@@ -115,27 +122,12 @@ export const ResultsPanel = ({requestedResultsId, refreshCount, isScanLocked, on
     // The results of a running scan are not deleted
     const deletableCount = summaries.filter(s => s.status !== 'running').length;
 
-    const [resultsId, setResultsId] = useState(null);
-    const [page, setPage] = useState(1);
+    const {resultsId, chooseResults, page, setPage, selection, setSelection, collapsed, toggleNode} =
+        useResultsSelection(ids, requestedResultsId, onRequestConsumed);
     const [pageSize, setPageSize] = useState(20);
     // The filters belong to the displayed results: other results start again from their own default filters
     const [filterState, setFilterState] = useState({resultsId: null, filters: NO_FILTERS});
     const [visibleColumns, setVisibleColumns] = useState(DEFAULT_VISIBLE_COLUMNS);
-    // The node whose errors are displayed beside the table, and the error of the clicked row
-    const [selection, setSelection] = useState(null);
-    // The nodes whose errors are hidden in the tree: all are expanded by default
-    const [collapsed, setCollapsed] = useState(new Set());
-    const toggleNode = key => setCollapsed(prev => {
-        const next = new Set(prev);
-        if (next.has(key)) {
-            next.delete(key);
-        } else {
-            next.add(key);
-        }
-
-        return next;
-    });
-
     // A scan that just ended is not in the list yet: refresh it before selecting the requested results.
     const {refetch: refetchList} = list;
     useEffect(() => {
@@ -144,44 +136,25 @@ export const ResultsPanel = ({requestedResultsId, refreshCount, isScanLocked, on
         }
     }, [requestedResultsId, refetchList]);
 
-    // A scan that just ended wins, then the current selection if still stored. Otherwise, when the page opens or is reloaded,
-    // after a refresh or a deletion, no results are displayed until a scan is chosen.
-    useEffect(() => {
-        if (requestedResultsId && ids.includes(requestedResultsId)) {
-            setResultsId(requestedResultsId);
-            onRequestConsumed();
-        } else if (!ids.includes(resultsId)) {
-            setResultsId(null);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [ids, requestedResultsId]);
-
-    useEffect(() => {
-        setPage(1);
-        setSelection(null);
-        setCollapsed(new Set());
-    }, [resultsId]);
-
     const selectedSummary = summaries.find(s => s.id === resultsId);
-    const filters = filterState.resultsId === resultsId ? filterState.filters : defaultFiltersOf(selectedSummary);
+    const filters = filtersOf(filterState, resultsId, selectedSummary);
     // The panel displays the errors of a node in one workspace: filtered on other workspaces only, the table no longer
     // displays this node, so the panel is closed
-    useEffect(() => {
-        if (filters.workspace !== undefined && selection && !filters.workspace.includes(selection.workspace)) {
-            setSelection(null);
-        }
-    }, [filters.workspace, selection]);
+    if (isOutsideWorkspaces(selection, filters.workspace)) {
+        setSelection(null);
+    }
+
     const setFilters = update => setFilterState({resultsId, filters: typeof update === 'function' ? update(filters) : update});
     // Only the errors of a finished scan are displayed, so read: those of an interrupted scan do not cover all the
     // content, and a running or failed scan has none. A scan without error has nothing to filter: only its outcome is displayed.
     // The log stored with the results, read when displayed. It tells why a scan failed, so it is open for one
     const [logsState, setLogsState] = useState({resultsId: null, isExpanded: false});
-    const isLogsExpanded = logsState.resultsId === resultsId ? logsState.isExpanded : selectedSummary?.status === 'failed';
+    const isLogsExpanded = isLogsExpandedOf(logsState, resultsId, selectedSummary);
     const logs = useQuery(GET_SCAN_RESULTS_LOGS, {skip: !resultsId || !isLogsExpanded, fetchPolicy: 'network-only', variables: {id: resultsId}});
     const statusMessage = STATUS_MESSAGES[selectedSummary?.status];
     const hasErrors = selectedSummary?.errorCount > 0;
     const showErrors = !statusMessage && hasErrors;
-    const filterArgs = useMemo(() => toFilterArgs(filters), [filters]);
+    const filterArgs = toFilterArgs(filters);
     const results = useQuery(GET_SCAN_RESULTS, {
         skip: !resultsId || !showErrors,
         fetchPolicy: 'network-only',
@@ -387,7 +360,7 @@ export const ResultsPanel = ({requestedResultsId, refreshCount, isScanLocked, on
                                       placeholder={t('label.results.selectScan')}
                                       variant="outlined"
                                       hasSearch={resultsData.length > 10}
-                                      onChange={(e, item) => setResultsId(item.value)}/>
+                                      onChange={(e, item) => chooseResults(item.value)}/>
                             {selectedSummary && (
                                 <Chip id="ci-scan-status"
                                       label={t(`label.results.status.${selectedSummary.status}`, selectedSummary.status)}

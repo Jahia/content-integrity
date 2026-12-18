@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useMemo, useState} from 'react';
 import PropTypes from 'prop-types';
 import {useQuery} from '@apollo/client';
 import {useTranslation} from 'react-i18next';
@@ -32,11 +32,9 @@ export const NewScanDialog = ({isOpen, onClose, onRun}) => {
         .sort((a, b) => a.id.localeCompare(b.id, 'en', {sensitivity: 'base'})), [data]);
 
     // The checks configured as active are preselected.
-    useEffect(() => {
-        if (selected === null && data) {
-            setSelected(checks.filter(c => c.enabled).map(c => c.id));
-        }
-    }, [data, checks, selected]);
+    if (selected === null && data) {
+        setSelected(checks.filter(c => c.enabled).map(c => c.id));
+    }
 
     const workspaceData = WORKSPACES.map(value => ({value, label: t(`label.scan.workspace.${value}`)}));
     const canRun = !loading && !error && selected?.length > 0 && rootPath.trim().length > 0;

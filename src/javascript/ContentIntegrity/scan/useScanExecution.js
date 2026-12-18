@@ -68,32 +68,36 @@ export const useScanExecution = () => {
     }, []);
 
     const poll = useCallback(id => {
-        stopFollowing();
-        runQuery(client, GET_SCAN, {id})
-            .then(data => {
-                if (!mounted.current) {
-                    return;
-                }
+        const next = () => {
+            stopFollowing();
+            runQuery(client, GET_SCAN, {id})
+                .then(data => {
+                    if (!mounted.current) {
+                        return;
+                    }
 
-                const scan = data?.integrity?.scan;
-                if (!scan) {
-                    return;
-                }
+                    const scan = data?.integrity?.scan;
+                    if (!scan) {
+                        return;
+                    }
 
-                setExecution({
-                    id: scan.id,
-                    status: scan.status,
-                    startDate: scan.startDate,
-                    logs: scan.logs || [],
-                    resultsID: scan.resultsID
-                });
-                if (scan.status === RUNNING) {
-                    timer.current = setTimeout(() => poll(id), POLL_INTERVAL_MS);
-                }
+                    setExecution({
+                        id: scan.id,
+                        status: scan.status,
+                        startDate: scan.startDate,
+                        logs: scan.logs || [],
+                        resultsID: scan.resultsID
+                    });
+                    if (scan.status === RUNNING) {
+                        timer.current = setTimeout(next, POLL_INTERVAL_MS);
+                    }
 
-                onStatus(scan.status, scan.logs || []);
-            })
-            .catch(e => mounted.current && setError(e.message));
+                    onStatus(scan.status, scan.logs || []);
+                })
+                .catch(e => mounted.current && setError(e.message));
+        };
+
+        next();
     }, [client, stopFollowing, onStatus]);
 
     const follow = useCallback(id => {
@@ -171,11 +175,9 @@ export const useScanExecution = () => {
             .finally(() => mounted.current && setStarting(false));
     }, [client, follow]);
 
-    useEffect(() => {
-        if (execution.status !== RUNNING) {
-            setStopping(false);
-        }
-    }, [execution.status]);
+    if (isStopping && execution.status !== RUNNING) {
+        setStopping(false);
+    }
 
     const stop = useCallback(() => {
         if (!execution.id || isStopping) {

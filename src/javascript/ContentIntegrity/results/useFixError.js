@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useState} from 'react';
+import {useCallback, useState} from 'react';
 import {useApolloClient} from '@apollo/client';
 import {FIX_ERRORS} from '../ContentIntegrity.gql';
 
@@ -17,10 +17,11 @@ const errorMessage = e => (e?.graphQLErrors?.length ? e.graphQLErrors.map(err =>
 export const useFixError = (resultsId, onFixed) => {
     const client = useApolloClient();
     const [states, setStates] = useState({});
-
-    useEffect(() => {
+    const [statesResultsId, setStatesResultsId] = useState(resultsId);
+    if (resultsId !== statesResultsId) {
+        setStatesResultsId(resultsId);
         setStates({});
-    }, [resultsId]);
+    }
 
     const update = changes => setStates(prev => {
         const next = {...prev};

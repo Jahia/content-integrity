@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useState} from 'react';
 import PropTypes from 'prop-types';
 import {useTranslation} from 'react-i18next';
 import {Button, Typography} from '@jahia/moonstone';
@@ -15,12 +15,13 @@ import styles from '../ContentIntegrity.scss';
 export const ConfirmDialog = ({isOpen, title, confirmLabel, icon, isPending = false, requiresAcknowledgement = false, onConfirm, onClose, children}) => {
     const {t} = useTranslation('content-integrity');
     const [isAcknowledged, setAcknowledged] = useState(false);
-
-    useEffect(() => {
+    const [wasOpen, setWasOpen] = useState(isOpen);
+    if (isOpen !== wasOpen) {
+        setWasOpen(isOpen);
         if (isOpen) {
             setAcknowledged(false);
         }
-    }, [isOpen]);
+    }
 
     return (
         <Dialog isOpen={isOpen}
