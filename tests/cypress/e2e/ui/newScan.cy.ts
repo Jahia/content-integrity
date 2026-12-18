@@ -80,6 +80,14 @@ describe('New scan', () => {
         cy.get('[role=dialog]').should('not.exist');
     });
 
+    it('closes the dialog on a press on its backdrop, and not on a press inside it', () => {
+        openNewScanDialog();
+        cy.get('[role=dialog]').trigger('mousedown');
+        cy.get('[role=dialog]').should('be.visible');
+        cy.get('[role=dialog]').parent().trigger('mousedown');
+        cy.get('[role=dialog]').should('not.exist');
+    });
+
     it('selects all the checks, or none, and does not run a scan without any selected check', () => {
         openNewScanDialog();
         getDialog('New integrity scan').within(() => {
