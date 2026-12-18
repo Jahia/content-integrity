@@ -38,10 +38,19 @@
                 </repository>
             </repositories>
         </profile>
+        <!-- The server and the token of the SonarQube analysis, which the action sonar-analysis sets in the environment -->
+        <profile>
+            <id>sonar</id>
+            <properties>
+                <sonar.host.url>${env.SONAR_URL}</sonar.host.url>
+                <sonar.login>${env.SONAR_TOKEN}</sonar.login>
+            </properties>
+        </profile>
     </profiles>
 
     <activeProfiles>
         <activeProfile>jahia-internal-repository</activeProfile>
+        <activeProfile>sonar</activeProfile>
     </activeProfiles>
 
     <servers>
