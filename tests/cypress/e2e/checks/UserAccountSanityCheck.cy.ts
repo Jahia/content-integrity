@@ -16,6 +16,6 @@ describe('UserAccountSanityCheck', () => {
     });
 
     it('does not report the root user', () => {
-        scan('/users', CHECKS).then(results => expect(results.errors.filter(e => /\/root$/.test(e.nodePath))).to.have.length(0));
+        scan('/users', CHECKS).then(results => expect(results.errors.filter(e => e.nodePath.endsWith('/root'))).to.have.length(0));
     });
 });

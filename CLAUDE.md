@@ -32,3 +32,10 @@ screenshot line of the checklist can be written before its image exists: the nex
 Read the values from the real node (`node.getRealNode()`), not through the `JCRNodeWrapper`: the wrapper runs the
 interceptors, which rewrite the stored values (the `URLInterceptor` replaces each `##ref:linkN##` of a text, by `#` when
 it is broken, and logs a warning for each one). A check must see the stored values.
+
+## Format and lint
+
+`mise install` installs dprint and oxlint, with the configuration of Jahia/jahia-dev that `dprint.json` and
+`oxlint.config.ts` load. A pull request formats each file that it adds, with `mise exec -- dprint fmt <file>`, and
+lints each script that it adds or modifies, with `mise exec -- oxlint <file>`. The job `Format and lint` of
+`on-code-change.yml` checks both, and leaves the other files as they are.

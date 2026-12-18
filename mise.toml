@@ -1,0 +1,14 @@
+# The formatter and the linter of the Jahia front-end baseline, as Jahia/jahia-dev v1.1.0 installs them
+[tools]
+node = "22.19.0"
+dprint = "0.67"
+"npm:oxlint" = "1"
+
+[tools."http:palantir-java-format"]
+version = "2.103.0"
+bin = "palantir-java-format"
+
+[tools."http:palantir-java-format".platforms]
+linux-arm64 = { url = "https://repo1.maven.org/maven2/com/palantir/javaformat/palantir-java-format-native/{{version}}/palantir-java-format-native-{{version}}-nativeImage-linux-glibc_aarch64.bin" }
+linux-x64 = { url = "https://repo1.maven.org/maven2/com/palantir/javaformat/palantir-java-format-native/{{version}}/palantir-java-format-native-{{version}}-nativeImage-linux-glibc_x86-64.bin" }
+macos-arm64 = { url = "https://repo1.maven.org/maven2/com/palantir/javaformat/palantir-java-format-native/{{version}}/palantir-java-format-native-{{version}}-nativeImage-macos_aarch64.bin" }

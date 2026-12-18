@@ -1,5 +1,6 @@
-# Builds the module, analyzes it with SonarQube and runs every Cypress spec against a Jahia
-# started for the run, on every pull request.
+# Builds the module, analyzes it with SonarQube, checks the format and the lint of the files that
+# the pull request changes, and runs every Cypress spec against a Jahia started for the run, on
+# every pull request.
 name: On Code Change (PR)
 
 on:
@@ -7,6 +8,21 @@ on:
     types: [opened, reopened, synchronize]
 
 jobs:
+  format-and-lint:
+    name: Format and lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: jdx/mise-action@v4
+      # dprint checks the files that the pull request adds, and oxlint the scripts that it adds or modifies
+      - name: Check the changed files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git diff --name-only --diff-filter=A "$BASE_SHA"...HEAD | xargs -r dprint check
+          git diff --name-only --diff-filter=AM "$BASE_SHA"...HEAD -- '*.js' '*.jsx' '*.ts' '*.tsx' | xargs -r oxlint
   build:
     name: Build Module
     runs-on: [self-hosted, default]
