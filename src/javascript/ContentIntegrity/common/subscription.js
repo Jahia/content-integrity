@@ -39,7 +39,7 @@ export const subscribe = ({query, field, variables}, {onEvent, onComplete, onErr
         let data;
         try {
             data = JSON.parse(message.data);
-        } catch (e) {
+        } catch {
             return;
         }
 
