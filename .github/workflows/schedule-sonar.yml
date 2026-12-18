@@ -1,0 +1,38 @@
+# Runs a full SonarQube analysis of the default branch, with the OWASP dependency check, three times
+# a week. The pull requests are analyzed by on-code-change.yml.
+name: Sonar Analysis - Scheduled
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * 1,3,5' # At 4AM, on Monday, Wednesday and Friday
+
+jobs:
+  sonar-analysis:
+    name: Sonar Analysis
+    runs-on: ubuntu-latest
+    env:
+      NEXUS_INTERNAL_URL: ${{ secrets.NEXUS_INTERNAL_URL }}
+    container:
+      image: ghcr.io/jahia/jahia-docker-mvn-cache:11-jdk-noble-mvn-loaded
+      credentials:
+        username: ${{ secrets.GH_PACKAGES_USERNAME }}
+        password: ${{ secrets.GH_PACKAGES_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: jahia/jahia-modules-action/build@v2
+        with:
+          mvn_settings_filepath: '.github/maven.settings.xml'
+          nexus_username: ${{ secrets.NEXUS_USERNAME }}
+          nexus_password: ${{ secrets.NEXUS_PASSWORD }}
+      - uses: jahia/jahia-modules-action/sonar-analysis@v2
+        with:
+          primary_release_branch: ${{ github.event.repository.default_branch }}
+          build_artifacts: ''
+          sonar_url: ${{ secrets.SONAR_URL }}
+          sonar_token: ${{ secrets.SONAR_TOKEN }}
+          nexus_username: ${{ secrets.NEXUS_USERNAME }}
+          nexus_password: ${{ secrets.NEXUS_PASSWORD }}
+          nvd_apikey: ${{ secrets.NVD_APIKEY }}

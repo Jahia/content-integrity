@@ -1,5 +1,5 @@
-# Builds the module and runs every Cypress spec against a Jahia started for the run, on every
-# pull request.
+# Builds the module, analyzes it with SonarQube and runs every Cypress spec against a Jahia
+# started for the run, on every pull request.
 name: On Code Change (PR)
 
 on:
@@ -22,6 +22,23 @@ jobs:
       - uses: jahia/jahia-modules-action/build@v2
         with:
           mvn_settings_filepath: '.github/maven.settings.xml'
+          nexus_username: ${{ secrets.NEXUS_USERNAME }}
+          nexus_password: ${{ secrets.NEXUS_PASSWORD }}
+
+  sonar-analysis:
+    name: Sonar Analysis
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      NEXUS_INTERNAL_URL: ${{ secrets.NEXUS_INTERNAL_URL }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: jahia/jahia-modules-action/sonar-analysis@v2
+        with:
+          primary_release_branch: master
+          github_pr_id: ${{ github.event.number }}
+          sonar_url: ${{ secrets.SONAR_URL }}
+          sonar_token: ${{ secrets.SONAR_TOKEN }}
           nexus_username: ${{ secrets.NEXUS_USERNAME }}
           nexus_password: ${{ secrets.NEXUS_PASSWORD }}
 
