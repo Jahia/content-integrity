@@ -1,0 +1,335 @@
+{
+  "label": {
+    "settings": {
+      "title": "Content Integrity",
+      "unknownVersion": "Unbekannte Version"
+    },
+    "contentIntegrity": {
+      "description": "Die Integrität der Inhalte prüfen"
+    },
+    "add": "Hinzufügen",
+    "cancel": "Abbrechen",
+    "acknowledge": "Achtung, in dieser Umgebung werden Daten verändert",
+    "close": "Schließen",
+    "save": "Speichern",
+    "reports": "Berichte",
+    "openInJcrBrowser": "Im JCR-Browser öffnen",
+    "jcrBrowserBlocked": "Der Browser hat das Fenster des JCR-Browsers blockiert: Erlauben Sie die Pop-ups dieser Website und klicken Sie erneut.",
+    "jcrBrowserFailed": "Der JCR-Browser konnte nicht geöffnet werden.",
+    "checks": {
+      "title": "Integritätsprüfungen ({{selected}} von {{total}} ausgewählt)",
+      "selectAll": "Alle auswählen",
+      "unselectAll": "Alle abwählen",
+      "documentation": "Dokumentation von {{check}}",
+      "configure": "{{check}} konfigurieren"
+    },
+    "config": {
+      "title": "{{check}} konfigurieren",
+      "reset": "Auf Standardwerte zurücksetzen",
+      "none": "Diese Prüfung hat keine Konfiguration.",
+      "integerExpected": "Eine ganze Zahl wird erwartet"
+    },
+    "scan": {
+      "parameters": "Scan-Parameter",
+      "rootNode": "Wurzelknoten",
+      "rootNodeHelper": "Jeder Knoten unterhalb dieses Knotens wird gescannt. Mit / wird das gesamte Repository gescannt.",
+      "excludedPaths": "Ausgeschlossene Pfade",
+      "excludedPathsHelper": "Die Teilbäume unter diesen Pfaden werden übersprungen.",
+      "removeExcludedPath": "Den ausgeschlossenen Pfad {{path}} entfernen",
+      "workspace": {
+        "label": "Arbeitsbereich",
+        "EDIT": "Bearbeitung (default)",
+        "LIVE": "Veröffentlicht (live)",
+        "BOTH": "Alle Arbeitsbereiche"
+      },
+      "includeVirtualNodes": "Virtuelle Knoten einbeziehen",
+      "includeVirtualNodesHelper": "Deaktivieren, um die Knoten eines externen Datenanbieters zu überspringen, etwa eines EDP- oder LDAP-Connectors.",
+      "run": "Scan starten",
+      "stop": "Stoppen",
+      "stopping": "Wird gestoppt…",
+      "logs": "Scan-Protokoll",
+      "newScan": "Neuer Scan",
+      "newScanTitle": "Neuer Integritätsscan"
+    },
+    "results": {
+      "scan": "Scan",
+      "scanOption": "{{date}} · {{workspace}}",
+      "scanOptionWithPath": "{{date}} · {{workspace}} · {{path}}",
+      "selectScan": "Einen Scan auswählen",
+      "allWorkspaces": "Alle Arbeitsbereiche",
+      "status": {
+        "running": "Läuft",
+        "finished": "Beendet",
+        "interrupted": "Unterbrochen",
+        "failed": "Fehlgeschlagen"
+      },
+      "columns": "Spalten",
+      "columnsCount": "Angezeigte Spalten: {{count}}",
+      "refresh": "Aktualisieren",
+      "all": "Alle",
+      "empty": "(leer)",
+      "noResults": "Starten Sie einen Scan, um die Integrität der Inhalte zu prüfen. Seine Ergebnisse werden hier angezeigt.",
+      "noSelectionTitle": "Kein Scan ausgewählt",
+      "noSelection": "Wählen Sie oben einen Scan aus, um seine Ergebnisse anzuzeigen, oder starten Sie einen neuen Scan.",
+      "errorCount": "Fehler: {{count}}",
+      "errorCountFiltered": "Fehler: {{count}} (gesamt: {{total}})",
+      "noError": "Dieser Scan hat keinen Fehler gefunden.",
+      "interruptedScan": "Der Scan wurde vor seinem Ende unterbrochen, daher werden seine Fehler nicht angezeigt. Starten Sie einen neuen Scan, um alle Inhalte zu prüfen.",
+      "runningScan": "Der Scan läuft: Seine Fehler werden angezeigt, sobald er beendet ist.",
+      "failedScan": "Der Scan ist fehlgeschlagen und hat daher keine Fehler anzuzeigen.",
+      "tableLabel": "Integritätsfehler",
+      "rowsPerPage": "Fehler pro Seite",
+      "of": "von",
+      "title": "Scan-Ergebnisse",
+      "actions": "Aktionen für die Ergebnisse",
+      "noResultsTitle": "Noch keine Scan-Ergebnisse",
+      "clearFilters": "Filter zurücksetzen",
+      "fixStatus": "Korrekturstatus",
+      "nodeGroup": "Fehler von {{path}} im Arbeitsbereich {{workspace}}",
+      "expand": "Die Fehler des Knotens anzeigen",
+      "collapse": "Die Fehler des Knotens ausblenden"
+    },
+    "details": {
+      "title": "Fehler des Knotens",
+      "unknown": "Dieser Knoten hat in den Scan-Ergebnissen keine Fehler mehr.",
+      "virtualNode": "Der Knoten ist virtuell und wird von einem externen Anbieter wie einem Mount-Point bereitgestellt: Seine Fehler werden hier nicht korrigiert.",
+      "impactsImport": "Betrifft den XML-Import",
+      "errors": "Fehler des Knotens",
+      "noFix": "Keine Korrektur",
+      "nodeRemoved": "Knoten entfernt",
+      "nodeRemovedHelper": "Der Knoten existiert nicht mehr: Er wurde seit dem Scan entfernt, zum Beispiel durch die Korrektur eines anderen Fehlers. Starten Sie einen neuen Scan, um die Ergebnisse zu aktualisieren."
+    },
+    "cluster": {
+      "title": "In einem Cluster",
+      "TemplatesIndexationCheck": {
+        "NOT_INDEXED_TEMPLATE": "Jeder Server hat seinen eigenen Suchindex: Dieser Fehler betrifft den Index des Servers, der den Scan ausgeführt hat. Indizieren Sie das Template auf jedem Server neu, der ihn meldet."
+      },
+      "PagesSanityCheck": {
+        "MISSING_TEMPLATE": "Das Template wird mit dem Suchindex und den gestarteten Modulen des Servers aufgelöst, der den Scan ausgeführt hat. Wenn die anderen Server diesen Fehler nicht melden, indizieren Sie das Template neu oder starten Sie sein Modul auf diesem Server, anstatt die Seite zu ändern."
+      },
+      "AceSanityCheck": {
+        "MISSING_EXTERNAL_ACE": "Die externen Einträge werden mit dem Suchindex des Servers gefunden, der den Scan ausgeführt hat. Wenn die anderen Server diesen Fehler nicht melden, indizieren Sie den Eintrag auf diesem Server neu, anstatt ihn zu korrigieren.",
+        "ACE_NON_GRANT_WITH_EXTERNAL_ACE": "Die externen Einträge werden mit dem Suchindex des Servers gefunden, der den Scan ausgeführt hat. Dieser kann vom Index der anderen Server abweichen: Scannen Sie jeden Server."
+      },
+      "ReferencesSanityCheck": {
+        "INVALID_BACK_REF": "Die Referenzen auf den Knoten werden mit dem Suchindex des Servers gefunden, der den Scan ausgeführt hat. Dieser kann vom Index der anderen Server abweichen: Scannen Sie jeden Server."
+      },
+      "UndeclaredNodeTypesCheck": {
+        "UNDECLARED_NODE_TYPE": "Die Typen sind die der gestarteten Module des Servers, der den Scan ausgeführt hat. Wenn die anderen Server diesen Fehler nicht melden, starten Sie das Modul, das den Typ deklariert, auf diesem Server, anstatt den Knoten zu korrigieren.",
+        "GHOST_NODE_TYPE": "Der Typ wird von einem Modul deklariert, das auf dem Server, der den Scan ausgeführt hat, nicht installiert oder nicht gestartet ist. Wenn die anderen Server diesen Fehler nicht melden, installieren oder starten Sie das Modul auf diesem Server, anstatt den Knoten zu korrigieren."
+      },
+      "UndeployedModulesReferencesCheck": {
+        "UNDEPLOYED_MODULE_ON_SITE": "Das Modul ist auf dem Server, der den Scan ausgeführt hat, nicht deployt. Wenn es auf den anderen Servern deployt ist, deployen Sie es auf diesem: Die Korrektur würde es für den gesamten Cluster aus der Website entfernen."
+      },
+      "SiteLevelSystemGroupsCheck": {
+        "GROUP_DOES_NOT_EXIST": "Die Korrektur findet die Mitglieder der Gruppe mit dem Suchindex des Servers, der sie ausführt: Korrigieren Sie den Fehler von einem Server aus, dessen Index aktuell ist."
+      }
+    },
+    "column": {
+      "checkName": "Prüfung",
+      "errorType": "Fehlertyp",
+      "workspace": "Arbeitsbereich",
+      "site": "Website",
+      "nodePath": "Pfad",
+      "nodeId": "UUID",
+      "nodePrimaryType": "Primärtyp",
+      "nodeMixins": "Mixins",
+      "locale": "Sprache",
+      "message": "Meldung",
+      "extraInfosString": "Zusätzliche Informationen",
+      "importError": "Auswirkung auf den XML-Import",
+      "fixStatus": "Korrekturstatus"
+    },
+    "execution": {
+      "current": "Scan läuft",
+      "stopping": "Der Scan wird gestoppt",
+      "stoppingHelper": "Der Scan stoppt am Ende seines aktuellen Schritts.",
+      "startedOn": "Gestartet am {{date}}",
+      "background": "Er läuft im Hintergrund weiter, wenn Sie diese Seite verlassen.",
+      "showLogs": "Das Protokoll anzeigen",
+      "hideLogs": "Das Protokoll ausblenden"
+    },
+    "fix": {
+      "fix": "Korrigieren",
+      "fixed": "Korrigiert",
+      "failed": "Nicht korrigiert",
+      "failedHelper": "Die Korrektur der Prüfung hat diesen Fehler nicht behoben. Er muss von Hand korrigiert werden.",
+      "skippedHelper": "Von der Korrektur aller Fehler übersprungen: {{reason}}.",
+      "skipped": "Übersprungen",
+      "fixCount": "{{count}} Fehler korrigieren",
+      "nodeHelper": "Die Fehler des Knotens gemeinsam korrigieren: Ihre Werte werden auf einmal gespeichert",
+      "linkedHelper": "Die Werte dieser Fehler werden auf einmal gespeichert: Der Knoten wird erst gespeichert, wenn alle seine Pflichteigenschaften gesetzt sind.",
+      "helper": "Diesen Fehler mit der Korrektur von {{check}} beheben",
+      "withValuesHelper": "Diesen Fehler mit dem eingegebenen Wert beheben",
+      "fixAllNode": "Alle korrigieren ({{count}})",
+      "fixAllNodeHelper": "Die Fehler des Knotens korrigieren, die jetzt korrigiert werden können: ein Fehler, der mit Werten korrigiert wird, sobald sie eingegeben sind",
+      "confirmTitle": "Die Fehler des Knotens korrigieren",
+      "confirmDescription": "Die Korrektur ihrer Prüfung wird auf {{count}} Fehler des Knotens {{path}} angewendet.",
+      "confirmWarning": "Manche Korrekturen entfernen Inhalte, etwa einen Knoten, dessen Typ nicht mehr deklariert ist."
+    },
+    "fixDescription": {
+      "AceSanityCheck": {
+        "NO_PRINCIPAL": "Setzt den gewählten Benutzer oder die gewählte Gruppe als Principal des Zugriffskontrolleintrags.",
+        "NO_ROLES_PROP": "Setzt die gewählten Rollen auf den Zugriffskontrolleintrag.",
+        "INVALID_PRINCIPAL": "Entfernt die Rollen, die diesem Principal auf dem Knoten gewährt sind, und veröffentlicht dann die Zugriffskontrollliste, wenn sie sich von live nur durch die Einträge dieses Principals unterschied. In live wird die Zugriffskontrollliste des Arbeitsbereichs default veröffentlicht, die dort bei Bedarf zuerst korrigiert wird. Eine Zugriffskontrollliste mit anderen unveröffentlichten Änderungen wird ihrer Veröffentlichung überlassen. Bei einem externen Eintrag werden die diesem Principal gewährten Rollen seiner Quellen entfernt, und die Korrektur schlägt fehl, wenn keine Quelle sie gewährt.",
+        "NO_ACE_TYPE_PROP": "Löscht den Zugriffskontrolleintrag. Wird ein regulärer Eintrag im Arbeitsbereich default gelöscht, wird seine Zugriffskontrollliste erneut veröffentlicht. Ein externer Eintrag wird in beiden Arbeitsbereichen gelöscht.",
+        "INVALID_ACE_TYPE_PROP": "Löscht den Zugriffskontrolleintrag. Wird ein regulärer Eintrag im Arbeitsbereich default gelöscht, wird seine Zugriffskontrollliste erneut veröffentlicht. Ein externer Eintrag wird in beiden Arbeitsbereichen gelöscht.",
+        "NO_SOURCE_ACE_PROP": "Löscht den Zugriffskontrolleintrag. Wird ein regulärer Eintrag im Arbeitsbereich default gelöscht, wird seine Zugriffskontrollliste erneut veröffentlicht. Ein externer Eintrag wird in beiden Arbeitsbereichen gelöscht.",
+        "EMPTY_SOURCE_ACE_PROP": "Löscht den Zugriffskontrolleintrag. Wird ein regulärer Eintrag im Arbeitsbereich default gelöscht, wird seine Zugriffskontrollliste erneut veröffentlicht. Ein externer Eintrag wird in beiden Arbeitsbereichen gelöscht.",
+        "SOURCE_ACE_BROKEN_REF": "Entfernt die ungültigen Quelleinträge aus dem externen Zugriffskontrolleintrag und löscht ihn, wenn keiner gültig ist.",
+        "SOURCE_ACE_NOT_TYPE_GRANT": "Entfernt die ungültigen Quelleinträge aus dem externen Zugriffskontrolleintrag und löscht ihn, wenn keiner gültig ist.",
+        "ROLES_DIFFER_ON_SOURCE_ACE": "Entfernt die ungültigen Quelleinträge aus dem externen Zugriffskontrolleintrag und löscht ihn, wenn keiner gültig ist.",
+        "INVALID_EXTERNAL_ACE_PATH": "Entfernt die ungültigen Quelleinträge aus dem externen Zugriffskontrolleintrag und löscht ihn, wenn keiner gültig ist.",
+        "MISSING_EXTERNAL_ACE": "Speichert den Zugriffskontrolleintrag erneut, damit Jahia seinen fehlenden externen Eintrag erstellt, und veröffentlicht dann die Zugriffskontrollliste, wenn der Eintrag veröffentlicht ist.",
+        "INVALID_NODENAME": "Benennt den Zugriffskontrolleintrag nach seinem Typ und seinem Principal um. Nicht korrigiert, wenn ein anderer Eintrag bereits diesen Namen trägt.",
+        "INVALID_ROLES_PROP": "Löscht den externen Zugriffskontrolleintrag und speichert dann seine Quelleinträge erneut, damit Jahia die richtigen externen Einträge erstellt.",
+        "ROLE_DOESNT_EXIST": "Entfernt die nicht existierenden Rollen aus dem Zugriffskontrolleintrag. Der Eintrag wird gelöscht, wenn keine Rolle übrig bleibt, und ein externer Eintrag wird immer gelöscht.",
+        "DUPLICATED_REF_SRC_ACE": "Behält jeden Quelleintrag nur einmal im externen Zugriffskontrolleintrag.",
+        "MISSING_SITE_PRIVILEGED_GRP_MEMBER": "Fügt den Principal in beiden Arbeitsbereichen zu den Mitgliedern der Gruppe site-privileged der Website hinzu."
+      },
+      "BinaryPropertiesSanityCheck": {
+        "INVALID_BINARY": "Löscht die Datei, deren Binärinhalt fehlt. Gehört die Binäreigenschaft nicht zum Inhalt einer Datei, wird nur die Eigenschaft entfernt, oder ihr Knoten, wenn die Eigenschaft Pflicht ist und der Knoten keinen Unterknoten hat. Dies kann nicht rückgängig gemacht werden: Stellen Sie stattdessen den Binärinhalt aus einer Sicherung wieder her, wenn er wichtig ist."
+      },
+      "ChildNodeDefinitionsSanityCheck": {
+        "NOT_ALLOWED_BY_PARENT_DEF": "Löscht den Knoten, wenn er außer seinen Übersetzungen und seiner ACL keinen Unterknoten hat. Dies kann nicht rückgängig gemacht werden."
+      },
+      "HomePageDeclarationCheck": {
+        "NO_HOME": "Setzt die erste Seite der Website als ihre Startseite.",
+        "MULTIPLE_HOMES": "Behält eine Startseite, die Seite namens home, wenn sie markiert ist, und entfernt die Markierung von den anderen Seiten. In live wird die Startseite des Arbeitsbereichs default behalten: Korrigieren Sie zuerst den Arbeitsbereich default.",
+        "FALLBACK_ON_NAME": "Markiert die Seite namens home als Startseite der Website."
+      },
+      "JCRLanguagePropertyCheck": {
+        "MISSING_JCR_LANGUAGE_PROP": "Setzt jcr:language auf die Sprache im Namen des Übersetzungsknotens.",
+        "INCONSISTENT_JCR_LANGUAGE_PROP": "Setzt jcr:language auf die Sprache im Namen des Übersetzungsknotens."
+      },
+      "LivePropertiesCheck": {
+        "LIVE_PROPERTIES": "Entfernt die Eigenschaft j:liveProperties und das Mixin jmix:liveProperties.",
+        "EMPTY_LIVE_PROPERTIES": "Entfernt die Eigenschaft j:liveProperties und das Mixin jmix:liveProperties."
+      },
+      "LockSanityCheck": {
+        "INCONSISTENT_LOCK": "Entsperrt den Knoten und entfernt seine Sperreigenschaften. Eine ausstehende Löschung des Knotens wird abgebrochen.",
+        "DELETION_LOCK_ON_I18N": "Entfernt die Löschsperre des Übersetzungsknotens.",
+        "LOCK_OF_UNKNOWN_PROCESS": "Gibt die Sperre des Workflow-Prozesses frei, der nicht mehr existiert, wie es der Workflow bei seinem Ende tut. Der Knoten wird entsperrt, sobald keine andere Sperre übrig bleibt. Ein Sperrtyp auf einem Knoten, den keine Sperre mehr hält, wird entfernt, und das Token der Sperre mit ihm, sobald kein Typ übrig bleibt.",
+        "LOCK_PROPERTIES_IN_LIVE": "Entfernt die Eigenschaften j:lockTypes und j:locktoken vom Live-Knoten, der nicht gesperrt ist."
+      },
+      "MarkForDeletionCheck": {
+        "NO_ROOT_DELETION": "Entfernt die Löschmarkierung des Knotens: Seine Löschung wird abgebrochen.",
+        "DELETION_MARK_IN_LIVE": "Entfernt die Löschmarkierung des Knotens im Arbeitsbereich live.",
+        "DELETION_MARK_UNDER_USERS": "Entfernt die Löschmarkierung des Knotens: Seine Löschung wird abgebrochen."
+      },
+      "NodeNameInfoSanityCheck": {
+        "MISSING_NODENAME": "Setzt j:nodename auf den Namen des Knotens.",
+        "INVALID_NODENAME": "Setzt j:nodename auf den Namen des Knotens.",
+        "INVALID_FULLPATH": "Setzt j:fullpath auf den Pfad des Knotens."
+      },
+      "PagesSanityCheck": {
+        "MISSING_TEMPLATE": "Setzt das gewählte Template auf die Seite oder als Standard-Template der Website."
+      },
+      "PropertyDefinitionsSanityCheck": {
+        "UNDECLARED_PROPERTY": "Entfernt die Eigenschaft, die die Knotentypen nicht mehr deklarieren. Ihr Wert geht verloren.",
+        "EMPTY_MANDATORY_PROPERTY": "Setzt die Eigenschaft auf den eingegebenen Wert oder auf den Standardwert ihrer Definition.",
+        "INVALID_VALUE_CONSTRAINT": "Ersetzt den ungültigen Wert durch den eingegebenen oder durch den Standardwert der Definition. Die anderen Werte einer mehrwertigen Eigenschaft bleiben erhalten.",
+        "INVALID_VALUE_TYPE": "Wandelt den Wert in den Typ seiner Definition um, wenn sein Text erhalten bleibt, etwa die Zahl 6 für eine Zeichenkette. Andernfalls muss der Wert von Hand korrigiert werden."
+      },
+      "PublicationSanityDefaultCheck": {
+        "DIFFERENT_PATH": "Markiert den Knoten als geändert, damit er erneut veröffentlicht werden kann, was den Live-Knoten an seinen Pfad verschiebt. Es wird nichts veröffentlicht.",
+        "NO_LIVE_NODE": "Markiert den Knoten als nicht veröffentlicht. Ein automatisch veröffentlichter Knoten oder der Inhalt eines Moduls wird stattdessen erneut veröffentlicht, ohne seine Referenzen und seine Unterknoten."
+      },
+      "PublicationSanityLiveCheck": {
+        "NO_DEFAULT_NODE": "Veröffentlicht den Knoten vom Arbeitsbereich live in den Arbeitsbereich default, was ihn dort wiederherstellt.",
+        "UNEXPECTED_UGC": "Setzt j:originWS auf default: Der Knoten ist kein benutzergenerierter Inhalt mehr.",
+        "INCONSISTENT_UGC": "Setzt j:originWS auf default, wenn der Knoten im Arbeitsbereich default existiert, sonst auf live."
+      },
+      "ReferencesSanityCheck": {
+        "BROKEN_REF": "Entfernt die Referenz auf den fehlenden Knoten: den fehlenden Wert einer mehrwertigen Eigenschaft, sonst die ganze Eigenschaft.",
+        "BROKEN_REF_IN_FIELD": "Entfernt den defekten Link aus dem Text und behält dabei seinen Text, wie beim Entfernen in CKEditor, und löscht seinen Referenzknoten."
+      },
+      "SiteLevelSystemGroupsCheck": {
+        "GROUP_DOES_NOT_EXIST": "Erstellt die fehlende Gruppe neu, wie Jahia es für eine neue Website tut: site-privileged ist Mitglied von privileged, und ihre Mitglieder sind die Benutzer und Gruppen, denen in der Website eine privilegierte Rolle gewährt ist.",
+        "MISSING_MEMBERSHIP": "Fügt die Gruppe site-privileged der Website zu den Mitgliedern der Gruppe privileged hinzu."
+      },
+      "UndeclaredNodeTypesCheck": {
+        "UNDECLARED_NODE_TYPE": "Nur für einen Typ, der in der Konfiguration types-to-fix der Prüfung genannt ist. Entfernt das nicht deklarierte Mixin vom Knoten. Ist der Primärtyp nicht deklariert, werden der Knoten und sein Teilbaum gelöscht, was nicht rückgängig gemacht werden kann. Ändert nichts, wenn der Typ seit dem Scan wieder deklariert ist.",
+        "GHOST_NODE_TYPE": "Nur für einen Typ, der in der Konfiguration types-to-fix der Prüfung genannt ist. Entfernt das nicht deklarierte Mixin vom Knoten. Ist der Primärtyp nicht deklariert, werden der Knoten und sein Teilbaum gelöscht, was nicht rückgängig gemacht werden kann. Ändert nichts, wenn der Typ seit dem Scan wieder deklariert ist."
+      },
+      "UndeployedModulesReferencesCheck": {
+        "UNDEPLOYED_MODULE_ON_SITE": "Entfernt das Modul in beiden Arbeitsbereichen aus den Modulen der Website. Nichts ändert sich, wenn das Modul wieder verfügbar ist. Ein installiertes, aber nicht gestartetes Modul wird nicht entfernt: Starten Sie es."
+      },
+      "UserAccountSanityCheck": {
+        "NOT_OWNER": "Gewährt dem Benutzer die Rolle owner auf seinem Konto."
+      },
+      "VersionHistoryCheck": {
+        "TOO_MANY_VERSIONS": "Bereinigt die nicht verwendeten Versionen des Knotens. Nicht korrigiert, wenn mehr Versionen als der Schwellenwert übrig bleiben."
+      },
+      "WipSanityCheck": {
+        "WIP_ON_TRANSLATION_NODE": "Entfernt die Eigenschaft „in Bearbeitung“ vom Übersetzungsknoten.",
+        "WIP_LEGACY_FORMAT": "Entfernt die veraltete Eigenschaft j:workInProgress.",
+        "WIP_UNEXPECTED_LANG": "Entfernt die Sprache aus den Sprachen „in Bearbeitung“. Der Knoten ist nicht mehr in Bearbeitung, wenn keine Sprache übrig bleibt.",
+        "WIP_MISSING_PROP": "Entfernt den Status „in Bearbeitung“: Der Knoten ist nicht mehr in Bearbeitung.",
+        "WIP_UNEXPECTED_PROP": "Entfernt die Sprachen „in Bearbeitung“.",
+        "WIP_INCONSISTENT_STATUS_PROP": "Entfernt den Status und die Sprachen „in Bearbeitung“: Der Knoten ist nicht mehr in Bearbeitung.",
+        "WIP_IN_LIVE": "Entfernt die Eigenschaften „in Bearbeitung“ vom Live-Knoten."
+      },
+      "WorkspaceSpecificDefinitionsCheck": {
+        "UNEXPECTED_TYPE": "Entfernt das Mixin vom Knoten. Eine Löschmarkierung wird entfernt, indem die Löschung abgebrochen wird.",
+        "UNEXPECTED_PROP": "Entfernt die Eigenschaft vom Knoten.",
+        "UNEXPECTED_PROP_VALUE": "Entfernt die Eigenschaft vom Knoten. Bei einem Status „in Bearbeitung“ werden alle Eigenschaften „in Bearbeitung“ entfernt."
+      }
+    },
+    "fixValues": {
+      "title": "Mit einem Wert korrigieren",
+      "description": "Die Pflichteigenschaft {{property}} hat keinen Wert. Geben Sie den zu setzenden Wert ein und klicken Sie dann auf Korrigieren.",
+      "type": "Typ: {{type}}",
+      "constraints": "Einschränkungen: {{constraints}}",
+      "valueAt": "Wert {{index}}",
+      "choose": "Einen Wert wählen",
+      "add": "Einen Wert hinzufügen",
+      "remove": "Diesen Wert entfernen"
+    },
+    "fixAll": {
+      "button": "Alle korrigieren",
+      "title": "Alle angezeigten Fehler korrigieren",
+      "description": "Die Korrektur ihrer Prüfung wird auf jeden der {{count}} Fehler angewendet, die den Filtern entsprechen.",
+      "warning": "Manche Korrekturen entfernen Inhalte, etwa einen Knoten, dessen Typ nicht mehr deklariert ist. Die Fehler, deren Prüfung keine Korrektur bietet, und die mit einem eingegebenen Wert korrigierten werden übersprungen.",
+      "confirm": "{{count}} Fehler korrigieren",
+      "progress": "{{processed}} / {{total}} Fehler verarbeitet: {{fixed}} korrigiert, {{failed}} nicht korrigiert, {{skipped}} übersprungen",
+      "progressLabel": "Fortschritt der Korrektur aller Fehler"
+    },
+    "deleteResults": {
+      "button": "Löschen",
+      "title": "Die Ergebnisse des Scans löschen",
+      "description": "Die Ergebnisse des Scans {{scan}} werden gelöscht: seine Fehler, sein Protokoll sowie seine CSV- und XLSX-Berichte.",
+      "warning": "Das Löschen kann nicht rückgängig gemacht werden. Die Inhalte werden nicht geändert: Die nicht korrigierten Fehler werden beim nächsten Scan erneut erkannt.",
+      "confirm": "Die Ergebnisse löschen"
+    },
+    "deleteAllResults": {
+      "button": "Alle löschen",
+      "title": "Die Ergebnisse aller Scans löschen",
+      "description": "Die Ergebnisse der {{count}} Scans werden gelöscht: ihre Fehler, ihre Protokolle sowie ihre CSV- und XLSX-Berichte. Die Ergebnisse eines laufenden Scans bleiben erhalten.",
+      "confirm": "{{count}} Ergebnisse löschen"
+    },
+    "fixOutcome": {
+      "title": "Ergebnis der Korrektur",
+      "fixed": "Korrigiert: {{count}}",
+      "skipped": "Übersprungen: {{count}}",
+      "failed": "Nicht korrigiert: {{count}}",
+      "reason": {
+        "ALREADY_FIXED": "{{count}} bereits durch eine frühere Korrektur korrigiert",
+        "NO_FIX": "{{count}} ohne Korrektur: Ihre Prüfung bietet keine",
+        "TAKES_VALUES": "{{count}} mit einem Wert korrigiert: Öffnen Sie das Panel ihres Knotens, um ihn einzugeben",
+        "VALUES_NOT_TYPED": "{{count}} warten auf einen Wert: Geben Sie ihn über ihrer Schaltfläche Korrigieren ein",
+        "VIRTUAL_NODE": "{{count}} auf einem virtuellen Knoten, der von einem externen Anbieter wie einem Mount-Point bereitgestellt wird",
+        "NODE_NOT_FOUND": "{{count}}, deren Knoten nicht mehr existiert, zum Beispiel durch die Korrektur eines anderen Fehlers entfernt",
+        "UNREADABLE_TARGET": "{{count}}, deren Werte zur Korrektur nicht gelesen werden können, zum Beispiel bei einer nicht mehr veröffentlichten Übersetzung"
+      },
+      "failure": "{{check}} · {{type}}: {{count}}",
+      "noMessage": "Die Korrektur wurde ausgeführt, ohne den Fehler zu beheben. Die Details stehen in jahia.log.",
+      "fixDoes": "Was die Korrektur tut:"
+    },
+    "fixStatus": {
+      "fixed": "Korrigiert",
+      "skipped": "Übersprungen",
+      "notFixed": "Nicht korrigiert"
+    }
+  }
+}
