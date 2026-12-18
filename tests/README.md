@@ -23,10 +23,10 @@ End-to-end tests of the content-integrity module, run against a Jahia server whe
 
 ## Run the tests
 
-The tests need Jahia 8.1.5 or later with the module deployed, and a root password. They create their own sites, named
+The tests need Jahia 8.2.2 or later with the module deployed, and a root password. They create their own sites, named
 `ci<Something>`, and their own users, named `ci-<site>-*`, then delete them.
 
-* On Jahia 8.2 or later, deploy the module `legacy-default-components` (1.2.0 or later 1.x,
+* Deploy the module `legacy-default-components` (1.2.0 or later 1.x,
   [Jahia/legacy-default-components](https://github.com/Jahia/legacy-default-components)): the fixtures of
   `PropertyDefinitionsSanityCheck` and of the fixes of a node create `jnt:frame` nodes, a type which the module `default`
   no longer provides. Without it, these fixtures fail with `NoSuchNodeTypeException`, and so do 5 specs.

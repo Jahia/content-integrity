@@ -11,7 +11,14 @@
 
 ### Jahia 8
 
-#### <a name="latest"></a><a name="v4-2-0"></a>4.2.0
+#### <a name="latest"></a><a name="v5-0-0"></a>5.0.0
+
+Required Jahia version: 8.2.2.0
+
+* Jahia 8.2.2.0 or later is now required: the administration screen is built with Vite, which app-shell 4 and later load, and app-shell 5 no longer loads the screens built with webpack
+* API: the exported package `org.jahia.modules.contentintegrity.api` keeps its version 4.2.0, so the modules which extend Content Integrity run on 5.0.0 unchanged
+
+#### <a name="v4-2-0"></a>4.2.0
 
 Required Jahia version: 8.1.5.0
 

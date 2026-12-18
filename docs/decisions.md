@@ -100,3 +100,19 @@ decision, its context, the tradeoff and the consequences.
   under `untrustedContent`. The audit of the MCP server records the tool, the caller and the outcome,
   and no value read from the content.
 
+
+## Version 5.0.0 builds the administration screen with Vite and requires Jahia 8.2.2
+
+- **Date**: 2026-12-18
+- **Decision**: The administration screen is built with Vite and `@jahia/vite-federation-plugin`,
+  and the module requires Jahia 8.2.2.0 and app-shell 4. The exported package
+  `org.jahia.modules.contentintegrity.api` keeps its own version, 4.2.0, apart from the version of
+  the bundle.
+- **Context**: app-shell 3, which Jahia 8.1 ships, loads only a webpack build. app-shell 5 loads
+  only a Vite build. app-shell 4, which Jahia 8.2.2 ships, loads both. The bundle moves to 5.0.0
+  because it drops Jahia 8.1, and its API does not change.
+- **Tradeoff**: A Jahia 8.1 server stays on the 4.x versions. The front-end items of the Jahia
+  baseline that keep Jahia 8.1 ship in 4.x first, so a fix of the 4.x line does not need this build.
+- **Consequences**: The decision "The tools of the MCP server are in a separate bundle" no longer
+  keeps Jahia 8.1 from 5.0.0. A change of the API sets the version of its package in `pom.xml`, and
+  the modules which extend Content Integrity import that version, not the version of the bundle.

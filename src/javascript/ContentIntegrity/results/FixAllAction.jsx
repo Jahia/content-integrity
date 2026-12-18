@@ -5,7 +5,7 @@ import {Build, Button, Typography} from '@jahia/moonstone';
 import {ConfirmDialog} from '../common/ConfirmDialog';
 import {FixOutcomeDialog} from './FixOutcomeDialog';
 import {useFixAllExecution} from './useFixAllExecution';
-import styles from '../ContentIntegrity.scss';
+import styles from '../ContentIntegrity.module.scss';
 
 /**
  * Fixes all the errors matching the active filters, each with the fix of the check which has detected it. A fix can
