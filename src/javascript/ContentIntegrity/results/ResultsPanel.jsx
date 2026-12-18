@@ -115,7 +115,10 @@ export const ResultsPanel = ({requestedResultsId, refreshCount, isScanLocked, on
     // The results of a running scan are not deleted
     const deletableCount = summaries.filter(s => s.status !== 'running').length;
 
-    const [resultsId, setResultsId] = useState(null);
+    // The results chosen in the list, displayed while they are still stored: after a deletion, no results are displayed
+    // until a scan is chosen
+    const [chosenId, setChosenId] = useState(null);
+    const resultsId = ids.includes(chosenId) ? chosenId : null;
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
     // The filters belong to the displayed results: other results start again from their own default filters
@@ -144,33 +147,36 @@ export const ResultsPanel = ({requestedResultsId, refreshCount, isScanLocked, on
         }
     }, [requestedResultsId, refetchList]);
 
-    // A scan that just ended wins, then the current selection if still stored. Otherwise, when the page opens or is reloaded,
-    // after a refresh or a deletion, no results are displayed until a scan is chosen.
-    useEffect(() => {
-        if (requestedResultsId && ids.includes(requestedResultsId)) {
-            setResultsId(requestedResultsId);
-            onRequestConsumed();
-        } else if (!ids.includes(resultsId)) {
-            setResultsId(null);
+    // Other results start from their first page, with no node selected and every node expanded
+    const chooseResults = id => {
+        if (id !== chosenId) {
+            setChosenId(id);
+            setPage(1);
+            setSelection(null);
+            setCollapsed(new Set());
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [ids, requestedResultsId]);
+    };
+
+    // A scan that just ended is displayed once it is in the list. When the page opens or is reloaded, no results are
+    // displayed until a scan is chosen.
+    if (requestedResultsId && ids.includes(requestedResultsId)) {
+        chooseResults(requestedResultsId);
+    }
 
     useEffect(() => {
-        setPage(1);
-        setSelection(null);
-        setCollapsed(new Set());
-    }, [resultsId]);
+        if (requestedResultsId && requestedResultsId === chosenId) {
+            onRequestConsumed();
+        }
+    }, [requestedResultsId, chosenId, onRequestConsumed]);
 
     const selectedSummary = summaries.find(s => s.id === resultsId);
     const filters = filterState.resultsId === resultsId ? filterState.filters : defaultFiltersOf(selectedSummary);
     // The panel displays the errors of a node in one workspace: filtered on other workspaces only, the table no longer
     // displays this node, so the panel is closed
-    useEffect(() => {
-        if (filters.workspace !== undefined && selection && !filters.workspace.includes(selection.workspace)) {
-            setSelection(null);
-        }
-    }, [filters.workspace, selection]);
+    if (filters.workspace !== undefined && selection && !filters.workspace.includes(selection.workspace)) {
+        setSelection(null);
+    }
+
     const setFilters = update => setFilterState({resultsId, filters: typeof update === 'function' ? update(filters) : update});
     // Only the errors of a finished scan are displayed, so read: those of an interrupted scan do not cover all the
     // content, and a running or failed scan has none. A scan without error has nothing to filter: only its outcome is displayed.
@@ -181,7 +187,7 @@ export const ResultsPanel = ({requestedResultsId, refreshCount, isScanLocked, on
     const statusMessage = STATUS_MESSAGES[selectedSummary?.status];
     const hasErrors = selectedSummary?.errorCount > 0;
     const showErrors = !statusMessage && hasErrors;
-    const filterArgs = useMemo(() => toFilterArgs(filters), [filters]);
+    const filterArgs = toFilterArgs(filters);
     const results = useQuery(GET_SCAN_RESULTS, {
         skip: !resultsId || !showErrors,
         fetchPolicy: 'network-only',
@@ -387,7 +393,7 @@ export const ResultsPanel = ({requestedResultsId, refreshCount, isScanLocked, on
                                       placeholder={t('label.results.selectScan')}
                                       variant="outlined"
                                       hasSearch={resultsData.length > 10}
-                                      onChange={(e, item) => setResultsId(item.value)}/>
+                                      onChange={(e, item) => chooseResults(item.value)}/>
                             {selectedSummary && (
                                 <Chip id="ci-scan-status"
                                       label={t(`label.results.status.${selectedSummary.status}`, selectedSummary.status)}

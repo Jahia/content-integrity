@@ -1,4 +1,4 @@
-import React, {useEffect, useRef} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import PropTypes from 'prop-types';
 import {Typography} from '@jahia/moonstone';
 import {Card} from './Card';
@@ -17,14 +17,15 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
  */
 export const Dialog = ({isOpen, title, onClose, actions, children, size}) => {
     const dialogRef = useRef(null);
-    const titleId = useRef(null);
-    if (titleId.current === null) {
+    const [titleId] = useState(() => {
         dialogCount += 1;
-        titleId.current = `ci-dialog-title-${dialogCount}`;
-    }
+        return `ci-dialog-title-${dialogCount}`;
+    });
 
     const onCloseRef = useRef(onClose);
-    onCloseRef.current = onClose;
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    }, [onClose]);
 
     useEffect(() => {
         if (!isOpen) {
@@ -80,6 +81,7 @@ export const Dialog = ({isOpen, title, onClose, actions, children, size}) => {
 
     return (
         <div className={styles.dialogBackdrop}
+             role="presentation"
              onMouseDown={event => {
                  if (event.target === event.currentTarget) {
                      onClose();
@@ -88,13 +90,15 @@ export const Dialog = ({isOpen, title, onClose, actions, children, size}) => {
         >
             <div ref={dialogRef}
                  className={[styles.dialog, size === 'large' && styles.dialogLarge, size === 'xlarge' && styles.dialogXLarge].filter(Boolean).join(' ')}
+                 // A modal <dialog> makes inert the menus of Moonstone, which it renders in the body
+                 // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
                  role="dialog"
                  aria-modal="true"
-                 aria-labelledby={titleId.current}
+                 aria-labelledby={titleId}
             >
                 <Card className={styles.dialogPaper}>
                     <div className={styles.dialogHeader}>
-                        <Typography id={titleId.current} variant="heading" weight="bold">{title}</Typography>
+                        <Typography id={titleId} variant="heading" weight="bold">{title}</Typography>
                     </div>
                     <div className={styles.dialogBody}>{children}</div>
                     {actions && <div className={styles.dialogActions}>{actions}</div>}

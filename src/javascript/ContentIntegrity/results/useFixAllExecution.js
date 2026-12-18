@@ -37,7 +37,16 @@ export const useFixAllExecution = (resultsId, onOver) => {
     const unsubscribe = useRef(null);
     const mounted = useRef(true);
     const onOverRef = useRef(onOver);
-    onOverRef.current = onOver;
+    useEffect(() => {
+        onOverRef.current = onOver;
+    }, [onOver]);
+    // Other results start with no progress and no error
+    const [trackedResultsId, setTrackedResultsId] = useState(resultsId);
+    if (resultsId !== trackedResultsId) {
+        setTrackedResultsId(resultsId);
+        setProgress(null);
+        setError(null);
+    }
 
     const stopFollowing = useCallback(() => {
         if (timer.current) {
@@ -72,17 +81,21 @@ export const useFixAllExecution = (resultsId, onOver) => {
     }, [stopFollowing]);
 
     const poll = useCallback(id => {
-        stopFollowing();
-        client.query({query: GET_FIX_ALL_EXECUTION, variables: {id}, fetchPolicy: 'no-cache'})
-            .then(dataOf)
-            .then(data => {
-                const current = data?.integrity?.fixAll;
-                onProgress(current);
-                if (current?.status === RUNNING && mounted.current) {
-                    timer.current = setTimeout(() => poll(id), POLL_INTERVAL_MS);
-                }
-            })
-            .catch(e => mounted.current && setError(e.message));
+        const next = () => {
+            stopFollowing();
+            client.query({query: GET_FIX_ALL_EXECUTION, variables: {id}, fetchPolicy: 'no-cache'})
+                .then(dataOf)
+                .then(data => {
+                    const current = data?.integrity?.fixAll;
+                    onProgress(current);
+                    if (current?.status === RUNNING && mounted.current) {
+                        timer.current = setTimeout(next, POLL_INTERVAL_MS);
+                    }
+                })
+                .catch(e => mounted.current && setError(e.message));
+        };
+
+        next();
     }, [client, stopFollowing, onProgress]);
 
     const follow = useCallback(id => {
@@ -103,8 +116,6 @@ export const useFixAllExecution = (resultsId, onOver) => {
 
     useEffect(() => {
         mounted.current = true;
-        setProgress(null);
-        setError(null);
         client.query({query: GET_FIX_ALL_EXECUTION, variables: {resultsID: resultsId}, fetchPolicy: 'no-cache'})
             .then(dataOf)
             .then(data => {
