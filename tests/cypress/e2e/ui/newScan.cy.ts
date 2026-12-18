@@ -84,7 +84,8 @@ describe('New scan', () => {
         openNewScanDialog();
         cy.get('[role=dialog]').trigger('mousedown');
         cy.get('[role=dialog]').should('be.visible');
-        cy.get('[role=dialog]').parent().trigger('mousedown');
+        // The center of the backdrop is under the dialog: the press is on a corner
+        cy.get('[role=dialog]').parent().trigger('mousedown', 'topLeft');
         cy.get('[role=dialog]').should('not.exist');
     });
 

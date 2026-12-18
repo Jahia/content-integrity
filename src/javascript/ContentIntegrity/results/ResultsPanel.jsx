@@ -55,6 +55,10 @@ const DATE_WITH_MILLISECONDS = {year: 'numeric', month: 'numeric', day: 'numeric
 // Whether the node selected is in none of the workspaces filtered, when the results are filtered on their workspace
 const isOutsideWorkspaces = (selection, workspaces) => workspaces !== undefined && selection !== null && !workspaces.includes(selection.workspace);
 const defaultFiltersOf = summary => (summary?.importErrorCount > 0 ? DEFAULT_FILTERS : NO_FILTERS);
+// The filters belong to the results displayed: other results start from their own default filters
+const filtersOf = (filterState, resultsId, summary) => (filterState.resultsId === resultsId ? filterState.filters : defaultFiltersOf(summary));
+// The log of the results displayed is open when the administrator opened it, and else when the scan failed
+const isLogsExpandedOf = (logsState, resultsId, summary) => (logsState.resultsId === resultsId ? logsState.isExpanded : summary?.status === 'failed');
 const EMPTY = '__empty__';
 const toOptionValue = name => (name === null || name === undefined || name === '' ? EMPTY : String(name));
 const fromOptionValue = value => (value === EMPTY ? '' : value);
@@ -133,7 +137,7 @@ export const ResultsPanel = ({requestedResultsId, refreshCount, isScanLocked, on
     }, [requestedResultsId, refetchList]);
 
     const selectedSummary = summaries.find(s => s.id === resultsId);
-    const filters = filterState.resultsId === resultsId ? filterState.filters : defaultFiltersOf(selectedSummary);
+    const filters = filtersOf(filterState, resultsId, selectedSummary);
     // The panel displays the errors of a node in one workspace: filtered on other workspaces only, the table no longer
     // displays this node, so the panel is closed
     if (isOutsideWorkspaces(selection, filters.workspace)) {
@@ -145,7 +149,7 @@ export const ResultsPanel = ({requestedResultsId, refreshCount, isScanLocked, on
     // content, and a running or failed scan has none. A scan without error has nothing to filter: only its outcome is displayed.
     // The log stored with the results, read when displayed. It tells why a scan failed, so it is open for one
     const [logsState, setLogsState] = useState({resultsId: null, isExpanded: false});
-    const isLogsExpanded = logsState.resultsId === resultsId ? logsState.isExpanded : selectedSummary?.status === 'failed';
+    const isLogsExpanded = isLogsExpandedOf(logsState, resultsId, selectedSummary);
     const logs = useQuery(GET_SCAN_RESULTS_LOGS, {skip: !resultsId || !isLogsExpanded, fetchPolicy: 'network-only', variables: {id: resultsId}});
     const statusMessage = STATUS_MESSAGES[selectedSummary?.status];
     const hasErrors = selectedSummary?.errorCount > 0;

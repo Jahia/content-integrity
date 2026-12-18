@@ -91,11 +91,11 @@ export const Dialog = ({isOpen, title, onClose, actions, children, size}) => {
 
     return (
         <div ref={backdropRef} className={styles.dialogBackdrop}>
-            <div ref={dialogRef}
+            <div ref={dialogRef} // NOSONAR
                  className={[styles.dialog, size === 'large' && styles.dialogLarge, size === 'xlarge' && styles.dialogXLarge].filter(Boolean).join(' ')}
                  // A modal <dialog> makes inert the menus of Moonstone, which it renders in the body
                  // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-                 role="dialog" // NOSONAR
+                 role="dialog"
                  aria-modal="true"
                  aria-labelledby={titleId}
             >
