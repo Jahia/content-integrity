@@ -21,7 +21,7 @@ export const ScanLogs = ({logs}) => {
              className={styles.logs}
              // A scrollable region takes the focus, so that the keyboard scrolls it
              // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-             tabIndex={0}
+             tabIndex={0} // NOSONAR
              role="log"
              aria-live="polite"
              aria-label={t('label.scan.logs')}

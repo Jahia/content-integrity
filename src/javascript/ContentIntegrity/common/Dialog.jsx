@@ -16,6 +16,7 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
  * inside it while open and restored to the trigger on close.
  */
 export const Dialog = ({isOpen, title, onClose, actions, children, size}) => {
+    const backdropRef = useRef(null);
     const dialogRef = useRef(null);
     const [titleId] = useState(() => {
         dialogCount += 1;
@@ -68,9 +69,18 @@ export const Dialog = ({isOpen, title, onClose, actions, children, size}) => {
             }
         };
 
+        // A press on the backdrop, outside of the dialog, closes it
+        const onMouseDown = event => {
+            if (event.target === backdropRef.current) {
+                onCloseRef.current();
+            }
+        };
+
         document.addEventListener('keydown', onKeyDown);
+        document.addEventListener('mousedown', onMouseDown);
         return () => {
             document.removeEventListener('keydown', onKeyDown);
+            document.removeEventListener('mousedown', onMouseDown);
             previouslyFocused?.focus?.();
         };
     }, [isOpen]);
@@ -80,14 +90,7 @@ export const Dialog = ({isOpen, title, onClose, actions, children, size}) => {
     }
 
     return (
-        <div className={styles.dialogBackdrop}
-             role="presentation"
-             onMouseDown={event => {
-                 if (event.target === event.currentTarget) {
-                     onClose();
-                 }
-             }}
-        >
+        <div ref={backdropRef} className={styles.dialogBackdrop}>
             <div ref={dialogRef}
                  className={[styles.dialog, size === 'large' && styles.dialogLarge, size === 'xlarge' && styles.dialogXLarge].filter(Boolean).join(' ')}
                  // A modal <dialog> makes inert the menus of Moonstone, which it renders in the body
