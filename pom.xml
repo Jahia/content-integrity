@@ -49,25 +49,27 @@
     <parent>
         <artifactId>jahia-modules</artifactId>
         <groupId>org.jahia.modules</groupId>
-        <version>8.1.5.0</version>
+        <version>8.2.2.0</version>
     </parent>
     <groupId>org.jahia.community</groupId>
     <artifactId>content-integrity</artifactId>
     <name>Content Integrity</name>
-    <version>4.2.0-SNAPSHOT</version>
+    <version>5.0.0-SNAPSHOT</version>
     <packaging>bundle</packaging>
     <description>Scans the JCR repository of a Jahia server to detect the inconsistent content, and fixes it</description>
 
     <properties>
         <!-- serverSettings: the node which issues the tools token of the JCR browser links is declared in its templates -->
-        <jahia-depends>default,graphql-dxm-provider,serverSettings</jahia-depends>
+        <!-- app-shell 4 is the first one which loads a UI extension built with Vite -->
+        <jahia-depends>default,graphql-dxm-provider,serverSettings,app-shell=4.0</jahia-depends>
         <jahia-module-type>system</jahia-module-type>
         <jahia-deploy-on-site>system</jahia-deploy-on-site>
-        <export-package>org.jahia.modules.contentintegrity.api</export-package>
+        <!-- The API keeps its own version: the extension modules import it with the range [4,5) -->
+        <export-package>org.jahia.modules.contentintegrity.api;version=4.2.0</export-package>
         <!--
-        Built against Jahia 8.1.5 to run on 8.1.5 and later. Jahia 8.1 provides graphql-java 13, graphql-java-annotations
-        7.2.1 and graphql-dxm-provider 2.x; Jahia 8.2 provides graphql-java 21, graphql-java-annotations 21.1 and
-        graphql-dxm-provider 3.x. The generated ranges cover 8.1 only, so these imports are widened to both lines.
+        Compiled against graphql-dxm-provider 2.3, whose API Jahia 8.2 keeps. Jahia 8.2 provides graphql-java 21,
+        graphql-java-annotations 21.1 and graphql-dxm-provider 3.x, which the generated ranges do not cover, so these
+        imports are widened to them.
         -->
         <import-package>graphql;version="[13.0,22)",
             graphql.annotations.annotationTypes;version="[7.2,22)",
@@ -76,7 +78,7 @@
             org.jahia.modules.graphql.provider.dxm.util;version="[2.3,4)"</import-package>
         <graphql-dxm-provider.version>2.3.0</graphql-dxm-provider.version>
         <external-provider.version>4.0.0</external-provider.version>
-        <yarn.arguments>build:production</yarn.arguments>
+        <yarn.arguments>build</yarn.arguments>
     </properties>
 
     <scm>

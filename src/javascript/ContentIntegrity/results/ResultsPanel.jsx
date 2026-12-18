@@ -32,7 +32,7 @@ import {useResultsSelection} from './useResultsSelection';
 import {JcrBrowserLink} from '../common/JcrBrowserLink';
 import {ReportLinks} from '../common/ReportLinks';
 import {EmptyState} from '../common/EmptyState';
-import styles from '../ContentIntegrity.scss';
+import styles from '../ContentIntegrity.module.scss';
 
 const ALL_WORKSPACES = 'all-workspaces';
 const STATUS_COLORS = {running: 'accent', finished: 'success', interrupted: 'warning', failed: 'danger'};

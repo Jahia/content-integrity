@@ -19,7 +19,7 @@
         <jahia-module-type>system</jahia-module-type>
         <jahia-deploy-on-site>system</jahia-deploy-on-site>
         <maven.compiler.release>17</maven.compiler.release>
-        <content-integrity.version>4.2.0-SNAPSHOT</content-integrity.version>
+        <content-integrity.version>5.0.0-SNAPSHOT</content-integrity.version>
         <mcp-server.version>1.0.0-SNAPSHOT</mcp-server.version>
         <!--
         The services of the scans are exported by content-integrity 4.2. The tool interface of mcp-server is version 1.x.
