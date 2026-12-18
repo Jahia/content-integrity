@@ -23,11 +23,11 @@ mkdir -p "$DOCS"
 # ones: compressing again the screenshots already in the documentation would change them
 if command -v pngquant > /dev/null; then
   find "$SHOTS" -name '*.png' -exec pngquant --quality=80-95 --speed 1 --strip --skip-if-larger --force --ext .png {} +
-  if [ -d "$UI_SHOTS" ]; then pngquant --quality=80-95 --speed 1 --strip --skip-if-larger --force --ext .png "$UI_SHOTS"/*.png; fi
+  if [[ -d "$UI_SHOTS" ]]; then pngquant --quality=80-95 --speed 1 --strip --skip-if-larger --force --ext .png "$UI_SHOTS"/*.png; fi
 fi
 # The screenshots of the error types are in a folder per check
 cp -R "$SHOTS"/. "$DOCS"/
-if [ -d "$UI_SHOTS" ]; then cp "$UI_SHOTS"/*.png "$DOCS"/..; fi
+if [[ -d "$UI_SHOTS" ]]; then cp "$UI_SHOTS"/*.png "$DOCS"/..; fi
 if ! command -v pngquant > /dev/null; then
   echo "pngquant is not installed: the screenshots are not compressed (brew install pngquant)" >&2
 fi

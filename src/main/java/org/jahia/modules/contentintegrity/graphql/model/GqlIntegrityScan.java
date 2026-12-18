@@ -61,7 +61,7 @@ public class GqlIntegrityScan {
 
         final Stream<String> limitMsg = Stream.of(StringUtils.EMPTY, String.format("Limit reached. Displaying the last %d lines", LOGS_LIMIT_CLIENT_SIDE_END_SIZE), StringUtils.EMPTY);
         final Stream<String> logsBeginning = Stream.concat(logs.stream().limit(LOGS_LIMIT_CLIENT_SIDE_INTRO_SIZE), limitMsg);
-        return Stream.concat(logsBeginning, logs.stream().skip(size - LOGS_LIMIT_CLIENT_SIDE_END_SIZE)).collect(Collectors.toList());
+        return Stream.concat(logsBeginning, logs.stream().skip((long) size - LOGS_LIMIT_CLIENT_SIDE_END_SIZE)).collect(Collectors.toList());
     }
 
     // The lines written since the previous event: beyond the limit, only the last ones are sent

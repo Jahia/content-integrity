@@ -309,7 +309,7 @@ public final class Utils {
         final Integer chunksSize = reportGenerators.stream()
                 .map(Report::getMaxNumberOfLines)
                 .min(Integer::compareTo)
-                .get();
+                .orElseThrow();
         final long nbErrors = results.getErrors().stream()
                 .filter(error -> !excludeFixedErrors || !error.isFixed())
                 .count();

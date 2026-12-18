@@ -29,7 +29,7 @@ if G "{\"query\":\"{ jcr { nodeByPath(path: \\\"/sites/$SITE\\\") { uuid } } }\"
 fi
 
 CREATE=$(find "$TESTS/node_modules/@jahia/cypress" -name createSite.groovy | head -1)
-[ -n "$CREATE" ] || { echo "Run yarn install in $TESTS first" >&2; exit 1; }
+[[ -n "$CREATE" ]] || { echo "Run yarn install in $TESTS first" >&2; exit 1; }
 site() { # $1 site key, $2 languages
   sed -e "s/SITEKEY/$1/g;s/SERVERNAME/localhost/g;s/TEMPLATES_SET/templates-system/g;s/LOCALE/en/g;s/LANGUAGES/$2/g" "$CREATE" > "$OUT/create-$1.groovy"; P "create-$1.groovy"
 }
@@ -54,7 +54,7 @@ fixture virtualNodes/vfsMount.groovy vfsMount.groovy "s/MOUNT_NAME/$SITE/g"
 extra() { # $1 site key, $2 home page scenario, $3 site group scenario (optional)
   site "$1" en
   fixture checks/HomePageDeclarationCheck.groovy "home-$1.groovy" "s/SITEKEY/$1/g;s/\"SCENARIO\"/\"$2\"/g"
-  if [ -n "$3" ]; then fixture checks/SiteLevelSystemGroupsCheck.groovy "groups-$1.groovy" "s/SITEKEY/$1/g;s/\"SCENARIO\"/\"$3\"/g"; fi
+  if [[ -n "$3" ]]; then fixture checks/SiteLevelSystemGroupsCheck.groovy "groups-$1.groovy" "s/SITEKEY/$1/g;s/\"SCENARIO\"/\"$3\"/g"; fi
 }
 extra integrityDemoNoHome NO_HOME GROUP_DOES_NOT_EXIST
 extra integrityDemoFallback FALLBACK_ON_NAME

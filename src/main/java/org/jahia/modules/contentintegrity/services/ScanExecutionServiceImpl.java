@@ -30,6 +30,7 @@ import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 @Component(service = ScanExecutionService.class, immediate = true)
@@ -54,7 +55,7 @@ public class ScanExecutionServiceImpl implements ScanExecutionService {
         private final AtomicBoolean stopRequested = new AtomicBoolean();
         private volatile ScanExecution.Status status = ScanExecution.Status.RUNNING;
         private volatile String resultsID;
-        private volatile List<ContentIntegrityReport> reports;
+        private final AtomicReference<List<ContentIntegrityReport>> reports = new AtomicReference<>();
 
         private Execution(String id) {
             this.id = id;
@@ -63,7 +64,7 @@ public class ScanExecutionServiceImpl implements ScanExecutionService {
         private ScanExecution snapshot() {
             // The status first: the scan writes its last lines and its outcome before its final status
             final ScanExecution.Status currentStatus = status;
-            return new ScanExecution(id, currentStatus, startDate, resultsID, reports, log);
+            return new ScanExecution(id, currentStatus, startDate, resultsID, reports.get(), log);
         }
     }
 
@@ -142,7 +143,7 @@ public class ScanExecutionServiceImpl implements ScanExecutionService {
                     reportLogger.logLine(String.format("%d error%s found%s", nbErrors, nbErrors == 1 ? StringUtils.EMPTY : "s", details));
 
                     if (Utils.writeDumpInTheJCR(mergedResults, false, reportLogger)) {
-                        execution.reports = mergedResults.getReports();
+                        execution.reports.set(mergedResults.getReports());
                     }
                 }
                 // The results are stored before the status changes, so that a client which reads it finds them
